@@ -43,3 +43,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Every change goes through a pull request
 Shawn
 
 Yee Ren
+Nicholas
