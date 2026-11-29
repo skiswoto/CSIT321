@@ -12,7 +12,7 @@ export default function App() {
       <DemoBanner />
       <header className="site-header no-print">
         <h1>
-          <Link to="/">Biometric Authentication Security Tool</Link>
+          <Link to="/">Touchstone</Link>
         </h1>
       </header>
       <main>

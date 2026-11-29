@@ -5,12 +5,17 @@ dist/
 .env
 *.apk
 
-# Local planning docs (kept out of the repo)
+# Local planning docs (kept out of the repo). Only the API contract and
+# the code guide in docs/ are shared with the team.
 CLAUDE.md
-docs/
+docs/*
+!docs/api_contract.md
+!docs/CODE_GUIDE.md
 
 # Python
 analysis/.venv/
+.venv/
+.pytest_cache/
 __pycache__/
 
 # Android builds (APKs are never committed)

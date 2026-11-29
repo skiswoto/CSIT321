@@ -1,0 +1,40 @@
+# Fix advice for each check, keyed by rule ID (PRD 5.1.4, 7.5).
+#
+# The engine adds an entry's text to every finding with that rule ID, so the
+# advice can change without touching the check's code. Every entry needs all
+# six fields; tests/test_templates.py fails if one is missing or empty.
+#
+#   title         short name of the problem, shown as the finding's heading
+#   severity      INFO, LOW, MEDIUM, HIGH or CRITICAL (the baseline, PRD 5.1.2)
+#   explanation   why this is a problem, in plain words
+#   fix           what the developer should change
+#   code_example  a short Kotlin sketch of the fixed code
+#   source        where the advice comes from (OWASP MASTG, Android docs)
+#
+# Write in UK spelling, with no em dashes.
+
+SB-03:
+  title: Biometric key does not require user authentication
+  severity: HIGH
+  explanation: >
+    The key behind the biometric prompt can be used without the user
+    authenticating. Code running in the app, or an attacker who hooks it,
+    can then use the key without a fingerprint or face check, so the prompt
+    protects nothing.
+  fix: >
+    Generate the key with setUserAuthenticationRequired(true). For
+    high-value operations, require authentication for every use of the key.
+    Keep invalidation on new biometric enrolment switched on, so adding a new
+    fingerprint makes the old key unusable.
+  code_example: |
+    val spec = KeyGenParameterSpec.Builder(
+        "login_key",
+        KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+    )
+        .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+        .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        .setUserAuthenticationRequired(true)
+        .setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG)
+        .setInvalidatedByBiometricEnrollment(true)
+        .build()
+  source: OWASP MASTG-TEST-0328 and MASTG-TEST-0330; Android KeyGenParameterSpec.Builder documentation
