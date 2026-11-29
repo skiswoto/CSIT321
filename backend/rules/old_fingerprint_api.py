@@ -1,4 +1,4 @@
-"""Old fingerprint API in use (to be written).
+"""SB-13: Old fingerprint API in use (to be written).
 
 What to detect: the app's own code calls the deprecated fingerprint API,
 FingerprintManager or FingerprintManagerCompat, instead of BiometricPrompt.
@@ -30,10 +30,9 @@ The test is tests/test_old_fingerprint_api.py. Remove its skip line when you
 start, and make it pass.
 """
 
-# The ID this check reports under. The task brief says SB-08; PRD 5.1.2 uses
-# SB-08 for exported components and lists the deprecated API under SB-01.
-# Shawn to confirm before this is registered.
-RULE_ID = "SB-08"
+# A new ID: PRD 5.1.2 covers the deprecated API inside SB-01, and SB-08 is the
+# exported-screen check (exported_screen.py). See DECISIONS T46.
+RULE_ID = "SB-13"
 
 
 def check(apk, dx):
