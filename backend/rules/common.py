@@ -27,9 +27,17 @@ BIOMETRIC_PERMISSIONS = (
 LIBRARY_PREFIXES = ("Landroidx/", "Landroid/", "Lcom/google/android/", "Lkotlin/", "Lkotlinx/")
 
 
+ANDROID_NS = "{http://schemas.android.com/apk/res/android}"
+
+
 def to_dotted(type_name):
     """Lcom/example/Main; -> com.example.Main"""
     return type_name[1:-1].replace("/", ".")
+
+
+def to_type_name(dotted):
+    """com.example.Main -> Lcom/example/Main;"""
+    return "L" + dotted.replace(".", "/") + ";"
 
 
 def location(method):
@@ -54,3 +62,54 @@ def app_calls_to(dx, class_name, method_name):
             if not caller_class.name.startswith(LIBRARY_PREFIXES):
                 calls.append((target, caller))
     return calls
+
+
+def read_activities(apk):
+    """Each Activity in the manifest, keyed by type name (Lcom/x/Main;).
+
+    Each value says whether the Activity is the launcher and whether other
+    apps can open it ("exported").
+    """
+    manifest = apk.get_android_manifest_xml()
+    package = apk.get_package()
+    launcher = apk.get_main_activity()
+    activities = {}
+
+    for node in manifest.iter("activity", "activity-alias"):
+        name = node.get(ANDROID_NS + "name")
+        if name.startswith("."):
+            name = package + name
+        # Before Android 12, an Activity with an intent filter and no
+        # android:exported attribute is exported by default.
+        exported_attr = node.get(ANDROID_NS + "exported")
+        if exported_attr is not None:
+            exported = exported_attr == "true"
+        else:
+            exported = bool(node.findall("intent-filter"))
+
+        activities[to_type_name(name)] = {
+            "activity": name,
+            "launcher": name == launcher,
+            "exported": exported,
+        }
+    return activities
+
+
+def opened_after_success(dx):
+    """Classes the app's success callbacks refer to, by type name.
+
+    Looks inside every onAuthenticationSucceeded method in the app's own code
+    for class references (const-class), which is how Kotlin and Java name the
+    screen in Intent(this, SecretActivity::class.java). Returns a dict of
+    {type name: the callback's "class.method"}. A screen opened through a
+    helper method, or by name in a string, is not found.
+    """
+    opened = {}
+    for method in dx.find_methods(methodname="^onAuthenticationSucceeded$"):
+        if method.is_external() or method.class_name.startswith(LIBRARY_PREFIXES):
+            continue
+        for instruction in method.get_method().get_instructions():
+            if instruction.get_name() == "const-class":
+                type_name = instruction.get_output().split(", ")[-1]
+                opened.setdefault(type_name, location(method))
+    return opened
