@@ -40,4 +40,4 @@ Node 20 or later, from `frontend/`: `npm install`, then `npm run dev` and open h
 See [CONTRIBUTING.md](CONTRIBUTING.md). Every change goes through a pull request.
 
 ## Team
-
+Shawn
