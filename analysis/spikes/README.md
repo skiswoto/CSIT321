@@ -23,7 +23,7 @@ You also need Android Studio, opened once so it installs the SDK.
 ## Build the test app
 
 ```sh
-cd test-apps/bio-v
+cd testapps/bio-v
 echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties   # once
 ./gradlew assembleDebug assembleMinified
 ```
@@ -39,7 +39,7 @@ From the repository root:
 
 ```sh
 analysis/.venv/bin/python analysis/spikes/find_prompt.py \
-  test-apps/bio-v/app/build/outputs/apk/debug/app-debug.apk
+  testapps/bio-v/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Add `--out file.json` to save the output. The saved results from 4 November
@@ -50,7 +50,7 @@ are in `results/`.
 Decompile the same APK and look for the calls yourself:
 
 ```sh
-jadx -d /tmp/bio-v-src test-apps/bio-v/app/build/outputs/apk/debug/app-debug.apk
+jadx -d /tmp/bio-v-src testapps/bio-v/app/build/outputs/apk/debug/app-debug.apk
 grep -rn "\.authenticate(" /tmp/bio-v-src/sources/com/fyp2608
 ```
 
