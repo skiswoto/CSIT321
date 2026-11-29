@@ -7,10 +7,26 @@ use; add to it when a new check needs more.
 
 import re
 
+from lxml import etree
+
+ANDROID = "http://schemas.android.com/apk/res/android"
+
 
 class FakeClass:
     def __init__(self, name):
         self.name = name
+
+
+class FakeInstruction:
+    def __init__(self, name, output):
+        self.name = name
+        self.output = output
+
+    def get_name(self):
+        return self.name
+
+    def get_output(self):
+        return self.output
 
 
 class FakeMethod:
@@ -19,9 +35,19 @@ class FakeMethod:
         self.name = name
         self.descriptor = descriptor
         self.callers = []
+        self.instructions = []
 
     def get_xref_from(self):
         return [(FakeClass(m.class_name), m, 0) for m in self.callers]
+
+    def is_external(self):
+        return False
+
+    def get_method(self):
+        return self  # androguard wraps the code in a second object; one is enough here
+
+    def get_instructions(self):
+        return self.instructions
 
 
 class FakeAnalysis:
@@ -34,6 +60,15 @@ class FakeAnalysis:
         """Record that caller_class.caller_name calls target_class.target_name."""
         target = self._method(target_class, target_name)
         target.callers.append(FakeMethod(caller_class, caller_name))
+
+    def add_success_callback(self, callback_class, opens):
+        """Record a success callback in callback_class that opens each screen in opens.
+
+        opens holds type names such as "Lcom/example/SecretActivity;".
+        """
+        method = self._method(callback_class, "onAuthenticationSucceeded")
+        for i, type_name in enumerate(opens):
+            method.instructions.append(FakeInstruction("const-class", f"v{i}, {type_name}"))
 
     def find_methods(self, classname=".*", methodname=".*", descriptor=".*"):
         return [
@@ -51,8 +86,39 @@ class FakeAnalysis:
 
 
 class FakeApk:
-    def __init__(self, permissions=()):
+    """An APK with a manifest.
+
+    activities is a list of (name, exported) pairs, for example
+    [(".MainActivity", True), (".SecretActivity", False)]. The first one is
+    the launcher. Use None for exported to leave the attribute out.
+    """
+
+    def __init__(self, permissions=(), package="com.example", activities=()):
         self.permissions = list(permissions)
+        self.package = package
+        self.activities = list(activities)
 
     def get_permissions(self):
         return self.permissions
+
+    def get_package(self):
+        return self.package
+
+    def get_main_activity(self):
+        if not self.activities:
+            return None
+        name = self.activities[0][0]
+        return self.package + name if name.startswith(".") else name
+
+    def get_android_manifest_xml(self):
+        manifest = etree.Element("manifest", nsmap={"android": ANDROID})
+        application = etree.SubElement(manifest, "application")
+        for i, (name, exported) in enumerate(self.activities):
+            activity = etree.SubElement(application, "activity")
+            activity.set(f"{{{ANDROID}}}name", name)
+            if exported is not None:
+                activity.set(f"{{{ANDROID}}}exported", "true" if exported else "false")
+            if i == 0:
+                intent_filter = etree.SubElement(activity, "intent-filter")
+                etree.SubElement(intent_filter, "action").set(f"{{{ANDROID}}}name", "android.intent.action.MAIN")
+        return manifest

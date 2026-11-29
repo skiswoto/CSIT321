@@ -49,7 +49,8 @@ A check never sets severity, title or fix advice. The engine adds those from `re
 | File | Check | Status |
 |---|---|---|
 | `biometric_used.py` | SB-01 Biometric API in use | Working example |
-| `old_fingerprint_api.py` | Old fingerprint API in use | Stub, to be written |
+| `old_fingerprint_api.py` | SB-13 Old fingerprint API in use | Stub, to be written |
+| `exported_screen.py` | SB-08 Post-authentication component reachable without authentication | Stub, to be written |
 | `common.py` | Shared helpers | Shawn only |
 | `registry.py` | The list of checks that run | Shawn only |
 

@@ -207,9 +207,22 @@ So a check only decides what it saw; how serious it is and what to do about it l
 - No call, but the manifest asks for USE_BIOMETRIC or USE_FINGERPRINT: INCONCLUSIVE, because the call may be obfuscated, native or in a third-party SDK. Saying NOT_DETECTED there would claim more than the check saw (FR-FND-02).
 - Neither: one NOT_DETECTED result.
 
+### Helpers for the manifest and the screen behind the prompt (`common.py`)
+
+- `read_activities(apk)` lists every Activity in the manifest with `launcher` and `exported`. An Activity with an intent filter and no `android:exported` attribute counts as exported, as it is before Android 12. Moved from the spike, without the deep-link field.
+- `opened_after_success(dx)` finds the screens the app opens once biometric authentication succeeds. It looks inside each `onAuthenticationSucceeded` in the app's own code for class references (`const-class`), which is how `Intent(this, SecretActivity::class.java)` compiles. It returns each class with the callback that refers to it. A screen opened through a helper method, or by a class name in a string, is missed, so the exported-screen check reports INCONCLUSIVE when nothing is found rather than claiming the app is safe.
+
+### Teammate stubs
+
+- `exported_screen.py` (SB-08, Post-authentication component reachable without authentication): combines the two helpers above. Stub with its contract and three skipped tests.
+- `old_fingerprint_api.py` (SB-13, Old fingerprint API in use): stub with its contract and two skipped tests. SB-13 is a new ID; see Open points.
+
+Both sets of skipped tests were checked against throwaway implementations, so they can be made to pass as written.
+
 ### Tests (`tests/`)
 
-- `tests/fakes.py` has small stand-ins for androguard's objects (`FakeApk`, `FakeAnalysis`). `FakeAnalysis.add_call(caller_class, caller_method, target_class, target_method)` records one call. This lets the check tests run on GitHub, where no APKs are stored.
+- `tests/fakes.py` has small stand-ins for androguard's objects (`FakeApk`, `FakeAnalysis`). `FakeAnalysis.add_call(caller_class, caller_method, target_class, target_method)` records one call; `add_success_callback(callback_class, opens=[...])` records a success callback that opens screens. `FakeApk(activities=[(".Main", True), ...])` builds a real manifest element (with lxml, as androguard uses), the first Activity being the launcher.
+- `test_common.py` tests the shared helpers, including on the real Bio-V APK when it is built. This lets the check tests run on GitHub, where no APKs are stored.
 - `test_biometric_used.py` also runs SB-01 on the real Bio-V debug APK when it has been built locally; on GitHub that test is skipped.
 - `test_old_fingerprint_api.py` is skipped until the check is written.
 - `test_templates.py` fails if any template is missing a field, has an unknown severity, has a key that is not a rule ID, or contains an em dash.
@@ -223,5 +236,6 @@ So a check only decides what it saw; how serious it is and what to do about it l
 
 ### Open points
 
-- The brief gives `old_fingerprint_api.py` the ID SB-08, which PRD 5.1.2 uses for exported components. Its `RULE_ID` is one constant, to be confirmed.
+- SB-13 is not in the PRD catalogue. PRD 5.1.2 covers the deprecated fingerprint API inside SB-01; the separate check and its ID are logged as a change (DECISIONS T46).
+- `FingerprintManager.authenticate()` always has a CryptoObject parameter, even when the app passes `null`, so a CryptoObject check that reads only the parameter list (as the spike does) wrongly passes these calls. The Bio-V legacy variant will expose this.
 - The template fields differ from the frontend's `Remediation` shape (`explanation`, `secure_pattern`, `reference`, `retest`, `ai_assisted`, `reviewed`; `frontend/src/api/types.ts`). The engine will need a mapping, and `retest` and the AI-assisted flags (FR-FND-11) have no field yet.
