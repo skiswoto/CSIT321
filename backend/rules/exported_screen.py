@@ -1,4 +1,4 @@
-"""SB-08: Post-authentication component reachable without authentication (to be written).
+"""SB-08: Post-authentication component reachable without authentication.
 
 What to detect: a screen the app opens after a successful biometric check
 (the screen the prompt is meant to protect) is exported in the manifest. Any
@@ -45,8 +45,53 @@ The test is tests/test_exported_screen.py. Remove its skip line when you
 start, and make it pass.
 """
 
+from backend.rules.common import opened_after_success, read_activities
+
 RULE_ID = "SB-08"
 
 
 def check(apk, dx):
-    raise NotImplementedError("exported_screen.check is not written yet")
+    activities = read_activities(apk)
+    opened = opened_after_success(dx)
+
+    # Keep only the classes that are Activities in the manifest. A success
+    # callback can also refer to other classes, such as a helper or a key
+    # store, and those are not screens.
+    screens = [
+        (type_name, callback)
+        for type_name, callback in opened.items()
+        if type_name in activities
+    ]
+
+    if not screens:
+        return [{
+            "rule_id": RULE_ID,
+            "status": "INCONCLUSIVE",
+            "location": "AndroidManifest.xml",
+            "evidence": (
+                "No Activity is opened from a success callback, so the check cannot tell "
+                "which screens sit behind the prompt. The screen may be opened through a "
+                "helper method or by name in a string."
+            ),
+        }]
+
+    results = []
+    for type_name, callback in screens:
+        activity = activities[type_name]
+        if activity["exported"]:
+            results.append({
+                "rule_id": RULE_ID,
+                "status": "DETECTED",
+                "location": "AndroidManifest.xml",
+                "evidence": f"{activity['activity']} is exported and is opened from {callback}",
+            })
+    if results:
+        return results
+
+    names = ", ".join(activities[type_name]["activity"] for type_name, _ in screens)
+    return [{
+        "rule_id": RULE_ID,
+        "status": "NOT_DETECTED",
+        "location": "AndroidManifest.xml",
+        "evidence": f"The screens opened after a successful check are not exported: {names}",
+    }]
