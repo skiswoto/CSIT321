@@ -11,6 +11,10 @@
 #   code_example  a short Kotlin sketch of the fixed code
 #   source        where the advice comes from (OWASP MASTG, Android docs)
 #
+# Two optional flags (FR-FND-11): set ai_assisted: true if any of the text was
+# drafted with an AI tool, and reviewed: true once a team member has checked it.
+# The report labels AI-assisted text until it is reviewed.
+#
 # Write in UK spelling, with no em dashes.
 
 SB-03:
@@ -38,3 +42,5 @@ SB-03:
         .setInvalidatedByBiometricEnrollment(true)
         .build()
   source: OWASP MASTG-TEST-0328 and MASTG-TEST-0330; Android KeyGenParameterSpec.Builder documentation
+  ai_assisted: true
+  reviewed: false

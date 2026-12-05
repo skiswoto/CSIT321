@@ -195,7 +195,7 @@ Each file in `backend/rules/` is one static check. A check takes androguard's tw
 ### How data flows
 
 1. The engine (not written yet) loads the APK with androguard once.
-2. `registry.run_checks(apk, dx)` calls every function in `CHECKS`, in order, and joins their results into one list.
+2. `registry.run_checks(apk, dx)` calls `check` on every module in `CHECKS`, in order, and joins their results into one list. A check that raises an error gets one INCONCLUSIVE result instead of stopping the others, and the count of errors comes back with the results.
 3. The engine will turn each result into a PRD 5.1.4 finding: it adds the title and severity from `templates.yaml`, and sets NOT_APPLICABLE on SB-02 onwards when SB-01 finds no biometrics.
 
 So a check only decides what it saw; how serious it is and what to do about it live in the template. Severity can then change without touching code.
@@ -239,3 +239,48 @@ Both sets of skipped tests were checked against throwaway implementations, so th
 - SB-13 is not in the PRD catalogue. PRD 5.1.2 covers the deprecated fingerprint API inside SB-01; the separate check and its ID are logged as a change (DECISIONS T46).
 - `FingerprintManager.authenticate()` always has a CryptoObject parameter, even when the app passes `null`, so a CryptoObject check that reads only the parameter list (as the spike does) wrongly passes these calls. The Bio-V legacy variant will expose this.
 - The template fields differ from the frontend's `Remediation` shape (`explanation`, `secure_pattern`, `reference`, `retest`, `ai_assisted`, `reviewed`; `frontend/src/api/types.ts`). The engine will need a mapping, and `retest` and the AI-assisted flags (FR-FND-11) have no field yet.
+
+## Backend: API, orchestrator and stages (`backend/`)
+
+Owner: Shawn. This is the December demo path: upload, validate, static inspection, findings and report, with stages 3 to 5 returning Not performed.
+
+### What it does
+
+The developer uploads an APK through `POST /api/jobs`. If the upload passes the checks, a job is created and runs in the background through the seven stages. The frontend polls `GET /api/jobs/{id}` for progress and, once the job has a final state, fetches `GET /api/jobs/{id}/report`. Shapes are in `docs/api_contract.md`.
+
+### How data flows
+
+1. `app.py` checks the form fields (`validation.check_names`), saves the APK into `data/jobs/<job_id>/` while counting its size, and checks the zip without extracting it (`validation.check_apk`: entry count, expanded size, compression ratio, paths, a manifest and a `classes.dex`). Any failure returns 400 with a plain reason and deletes the folder, so a rejected upload creates no job.
+2. `store.create_job` adds the job and seven PENDING stages to SQLite, and `runner.submit` hands the job to a single background worker thread.
+3. `pipeline.run_job` runs the stages in order. Each stage is `run(job) -> StageResult(state, reason, output)` and talks to the others only through JSON files in the job folder (`job.py` names them):
+   - **1 `stages/submit.py`**: hashes, package, version, SDK levels and build type from the manifest → `apk_info.json`. FAILED if androguard cannot read the manifest.
+   - **2 `stages/static.py`**: loads the APK once with androguard, runs the registry, and works out the analysis limits (native libraries, dynamic class loading, and a provisional obfuscation measure: the share of one- or two-letter class names) → `static_result.json`.
+   - **3 to 5 `stages/runtime.py`**: SKIPPED with the most specific reason: no biometric API, a release-like build, or runtime tests not available in this version.
+   - **6 `stages/findings.py`**: one finding per rule in the PRD 5.1.4 shape, with title, severity, impact and fix taken from `remediation/templates.yaml` → `findings.json`, also saved in the `findings` table.
+   - **7 `stages/report.py`**: app details, analysis limits, findings, summary counts and the fix templates used → `report.json`.
+4. The report endpoint adds the job's live status and stage list to `report.json`, so the report and the progress view never disagree.
+
+### Key design choices
+
+- **Every job gets a report.** A stage runs only if the stages it needs succeeded; otherwise it is SKIPPED with a reason. Stages 6 and 7 need nothing, so they always run (DECISIONS T17). A stage after a skipped one takes the same reason, which lets the report show stages 3 to 5 as one limitation.
+- **One finding per rule.** SB-01 can match several calls; they become one finding whose evidence lists every location. The frontend keys findings by rule ID, and PRD UC-32 asks for one record per rule.
+- **SB-01 is the gate.** When it is NOT_DETECTED, every other rule is NOT_APPLICABLE (FR-STA-05). When SB-01 is INCONCLUSIVE the other rules keep their own results, because "no biometrics" was not established.
+- **Template fields map onto the frontend's shape.** `explanation` (why it matters) becomes the finding's `impact`; `fix`, `code_example` and `source` become the remediation's `explanation`, `secure_pattern` and `reference`; `retest` is a standard sentence. The optional `ai_assisted` and `reviewed` flags drive the FR-FND-11 label.
+- **Swappable parts are isolated.** SQLite is only touched in `store.py`, and the background worker is only in `runner.py`, so Increment 2's PostgreSQL and Redis/RQ change those two files.
+- **One job at a time.** Static inspection can use about 2.3 GB per app, so the worker runs jobs one after another and the rest wait as PENDING.
+- **A restart does not leave jobs hanging.** On start-up, jobs still PENDING or RUNNING end as FAILED with a reason.
+
+### Tests
+
+- `test_validation.py`: each rejection reason, including a zip bomb and a `../` path.
+- `test_pipeline.py`: the orchestrator rules with stand-in stages.
+- `test_findings.py`: grouping, templates, the SB-01 gate and inconclusive results.
+- `test_api.py`: rejected uploads, a fake APK that fails stage 1 and still gets a report, and Bio-V end to end when its APK is built locally.
+- `conftest.py` gives each test an empty data folder and database.
+
+### Open points
+
+- No user accounts: job IDs are unguessable, which PRD A7 allows for the prototype; SEC-04's per-user access is not built.
+- The obfuscation measure is provisional until SB-12; on obfuscated builds SB-01 still reports library internals as app calls (T31).
+- SB-01's severity is Info; the PRD's "Medium if only the deprecated API is used" is not applied yet.
+- The frontend still uses the mock API; issue #2 part B switches it, after the `api/index.ts` and dev-server proxy prep.

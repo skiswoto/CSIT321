@@ -2,7 +2,7 @@
 
 What the backend sends and receives, for whoever replaces the mock calls in `frontend/src/api/`. The shapes here are taken from the frontend's mock API (`frontend/src/api/types.ts` and `mockApi.ts`), which follows PRD 6.3 (endpoints), 5.1.4 (findings) and 5.1.5 (states). If this file and `types.ts` ever disagree, `types.ts` is what the pages actually use: raise it with Shawn.
 
-The backend is not written yet. The response bodies below are fixed by the frontend; the HTTP status codes and the error body are the plan for the backend and may still change.
+The backend (`backend/app.py`) implements these endpoints. The response bodies are fixed by the frontend; run the backend and open http://localhost:8000/docs to try them.
 
 ## How to swap the mock for the real API
 
@@ -93,6 +93,7 @@ The full report, available once the job has a final state (`SUCCESS`, `PARTIAL` 
 }
 ```
 
+- `build_type` is `"debug_or_test"`, `"release_like"`, or `null` when the manifest could not be read (DECISIONS T33). The frontend does not show it yet.
 - `apk.source_sha256` is present only when source was uploaded; `input_type` is then `"apk_and_source"`.
 - `package`, `version_name`, `min_sdk` and `target_sdk` are `null` when the APK could not be read; so is `analysis_limits`.
 - `environment` is `null` when stage 3 did not run (every job until Session 2).

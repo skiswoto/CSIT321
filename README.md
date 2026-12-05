@@ -31,6 +31,16 @@ python3.12 -m venv .venv
 .venv/bin/pytest
 ```
 
+## Running the backend
+
+From the repository root, with the virtual environment set up as above:
+
+```sh
+.venv/bin/uvicorn backend.app:app --reload
+```
+
+The API runs at http://localhost:8000; its interactive documentation is at http://localhost:8000/docs. Uploads, job folders and the database go in `data/`, which is not committed.
+
 ## Running the frontend
 
 Node 20 or later, from `frontend/`: `npm install`, then `npm run dev` and open http://localhost:5173.
