@@ -113,3 +113,50 @@ def opened_after_success(dx):
                 type_name = instruction.get_output().split(", ")[-1]
                 opened.setdefault(type_name, location(method))
     return opened
+
+
+# Instructions whose first register is read, not written, so a backward
+# search for a register's value can step over them.
+READS_FIRST_REGISTER = (
+    "invoke", "if-", "iput", "sput", "aput", "return", "throw", "monitor",
+    "fill-array-data", "packed-switch", "sparse-switch", "check-cast",
+)
+
+
+def constant_arguments(caller, method_name, position=1):
+    """The value passed as argument `position` in each call to method_name inside caller.
+
+    Position 0 is the object itself, so 1 is the first real argument. Each
+    value is an int, or None when it is not a constant set nearby: computed
+    at runtime, loaded from a field, or set on a different branch. The search
+    walks back through the method in order and does not follow jumps, so it
+    only trusts a constant that is the register's last write before the call.
+    """
+    instructions = list(caller.get_method().get_instructions())
+    values = []
+    for i, instruction in enumerate(instructions):
+        output = instruction.get_output()
+        if not instruction.get_name().startswith("invoke") or f";->{method_name}(" not in output:
+            continue
+        registers = output.split(", L", 1)[0].split(", ")
+        if "..." in output or len(registers) <= position:
+            values.append(None)  # a /range call: registers not listed one by one
+            continue
+        values.append(last_constant(instructions[:i], registers[position]))
+    return values
+
+
+def last_constant(before, register):
+    """The constant last written to register in the instructions before, or None."""
+    for instruction in reversed(before):
+        name = instruction.get_name()
+        operands = instruction.get_output().split(", ")
+        if operands[0] != register or name.startswith(READS_FIRST_REGISTER):
+            continue
+        if name.startswith("const") and name not in ("const-string", "const-string/jumbo", "const-class"):
+            try:
+                return int(operands[1], 0)
+            except (IndexError, ValueError):
+                return None
+        return None  # written by something other than a constant
+    return None

@@ -212,6 +212,16 @@ So a check only decides what it saw; how serious it is and what to do about it l
 - `read_activities(apk)` lists every Activity in the manifest with `launcher` and `exported`. An Activity with an intent filter and no `android:exported` attribute counts as exported, as it is before Android 12. Moved from the spike, without the deep-link field.
 - `opened_after_success(dx)` finds the screens the app opens once biometric authentication succeeds. It looks inside each `onAuthenticationSucceeded` in the app's own code for class references (`const-class`), which is how `Intent(this, SecretActivity::class.java)` compiles. It returns each class with the callback that refers to it. A screen opened through a helper method, or by a class name in a string, is missed, so the exported-screen check reports INCONCLUSIVE when nothing is found rather than claiming the app is safe.
 
+### SB-02 (`crypto_object.py`) and SB-04 (`weak_authenticator.py`)
+
+- **SB-02, No CryptoObject binding.** For each `authenticate()` call, the method's descriptor (its parameter list) shows whether a CryptoObject is passed. A BiometricPrompt call without one is DETECTED at its calling method. FingerprintManager's `authenticate()` always has a CryptoObject parameter, which may be `null`; telling a null apart needs the argument's value, so those calls are INCONCLUSIVE rather than wrongly passed. No call at all is INCONCLUSIVE too (when SB-01 found no biometrics, stage 6 makes it NOT_APPLICABLE instead).
+- **SB-04, Weak authenticator or fallback.** Finds calls to `setAllowedAuthenticators` and the deprecated `setDeviceCredentialAllowed` on both PromptInfo builders, and reads the value passed with `common.constant_arguments`. A value with all the BIOMETRIC_WEAK bits (0x00FF) or the DEVICE_CREDENTIAL bit (0x8000) is DETECTED; `setDeviceCredentialAllowed(true)` is DETECTED; a value that is not a readable constant is INCONCLUSIVE.
+- **`constant_arguments` (common.py)** splits the call's register list and walks back from the call to the last instruction that wrote the argument's register. If that is a `const` instruction, its number is the value; anything else (a method result, a field) gives None. It steps over instructions that only read the register, such as `if-eqz`, but does not follow jumps, so a constant set on another branch is reported as unknown, never guessed.
+
+Results on 5 December, matching each app's source: Bio-V debug, SB-02 DETECTED at `LaunchPromptActivity.showPrompt`, SB-04 not detected. Aegis 3.4.3, both not detected (both calls bind a CryptoObject). KeePassDX 4.5.8, SB-02 DETECTED at the passkey dialog (the open context question, T44) and SB-04 DETECTED twice (0x80FF and 0x8000).
+
+Open points: when an app sets no authenticators and passes no CryptoObject, androidx defaults to BIOMETRIC_WEAK; SB-04 reports only explicit settings, as PRD 5.1.2 specifies, so this case is not flagged (raise with Yi Hong). FingerprintManager's null CryptoObject could be found the same way as SB-04's constants.
+
 ### Teammate stubs
 
 - `exported_screen.py` (SB-08, Post-authentication component reachable without authentication): combines the two helpers above. Stub with its contract and three skipped tests.
