@@ -44,3 +44,129 @@ SB-03:
   source: OWASP MASTG-TEST-0328 and MASTG-TEST-0330; Android KeyGenParameterSpec.Builder documentation
   ai_assisted: true
   reviewed: false
+
+SB-02:
+  title: Biometric prompt is not bound to a CryptoObject
+  severity: HIGH
+  explanation: >
+    The app calls authenticate() without a CryptoObject, so a successful
+    fingerprint or face check only produces a callback. Nothing is unlocked
+    by the check itself. Anyone who can hook the app, for example with
+    Frida, can call onAuthenticationSucceeded directly and get past the
+    prompt without a biometric. Saving a "logged in" flag after the
+    callback has the same weakness.
+  fix: >
+    Create a Keystore key that requires biometric authentication (see
+    SB-03), initialise a Cipher with it, and pass the Cipher to
+    authenticate() inside a BiometricPrompt.CryptoObject. In
+    onAuthenticationSucceeded, use the Cipher from result.cryptoObject to
+    decrypt the token or data the next screen needs. The secret can then
+    only be read after a real biometric match, because the key is released
+    by the secure hardware, not by the app's own code. Allow only
+    BIOMETRIC_STRONG on this prompt, as Class 2 biometrics cannot unlock
+    such a key.
+  code_example: |
+    // Key created with setUserAuthenticationRequired(true), as in SB-03
+    val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+    cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, savedIv))
+
+    val promptInfo = BiometricPrompt.PromptInfo.Builder()
+        .setTitle("Unlock")
+        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        .setNegativeButtonText("Cancel")
+        .build()
+
+    val prompt = BiometricPrompt(this, executor,
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(
+                result: BiometricPrompt.AuthenticationResult
+            ) {
+                // Only this unlocked cipher can read the secret
+                val token = result.cryptoObject?.cipher?.doFinal(encryptedToken)
+                    ?: return
+                openVault(token)
+            }
+        })
+
+    prompt.authenticate(promptInfo, BiometricPrompt.CryptoObject(cipher))
+  source: OWASP MASTG-TEST-0327 and MASTG-BEST-0036; MASWE-0044; Android developer guide "Show a biometric authentication dialog", section on cryptographic solutions
+  ai_assisted: true
+  reviewed: false
+
+SB-04:
+  title: Prompt accepts a weak biometric or the device PIN
+  severity: MEDIUM
+  explanation: >
+    The prompt allows BIOMETRIC_WEAK (Class 2) biometrics, the device
+    credential (PIN, pattern or password), or both. Class 2 biometrics are
+    easier to fool than Class 3, for example some face unlock systems that
+    use only a normal camera. The device credential replaces the biometric
+    altogether, so anyone who has seen or guessed the screen lock can pass
+    the check. Neither can unlock a key bound to BIOMETRIC_STRONG, which
+    usually means the prompt is not bound to a key either.
+  fix: >
+    For sensitive actions, call setAllowedAuthenticators(BIOMETRIC_STRONG)
+    and give a negative button, which Android requires when the device
+    credential is not allowed. Remove any call to the deprecated
+    setDeviceCredentialAllowed(true). Check canAuthenticate(BIOMETRIC_STRONG)
+    first and, if it fails, send the user to the app's own login (such as
+    the account password) rather than quietly accepting a weaker method. If
+    a PIN fallback is a deliberate choice for a low-risk action, keep it
+    off the prompts that guard sensitive actions and record the decision.
+  code_example: |
+    val manager = BiometricManager.from(context)
+    val strong = BiometricManager.Authenticators.BIOMETRIC_STRONG
+
+    if (manager.canAuthenticate(strong) != BiometricManager.BIOMETRIC_SUCCESS) {
+        showPasswordLogin()  // the app's own fallback, not the device PIN
+        return
+    }
+
+    val promptInfo = BiometricPrompt.PromptInfo.Builder()
+        .setTitle("Confirm transfer")
+        .setAllowedAuthenticators(strong)  // not BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+        .setNegativeButtonText("Cancel")
+        .build()
+  source: OWASP MASTG-TEST-0326; MASWE-0045; Android BiometricManager.Authenticators and BiometricPrompt.PromptInfo.Builder documentation
+  ai_assisted: true
+  reviewed: false
+
+SB-08:
+  title: Screen behind the biometric prompt can be opened without it
+  severity: HIGH
+  explanation: >
+    An activity that the app opens after a successful biometric check is
+    exported in the manifest. Any other app on the device, or anyone with
+    ADB (adb shell am start -n package/.Activity), can start that activity
+    directly and see the protected screen without passing the prompt.
+  fix: >
+    Set android:exported="false" on every activity that sits behind the
+    prompt, so only the app itself can start it. From Android 12 the value
+    must be stated for any component with an intent filter, so set it
+    explicitly on every activity rather than relying on the default. If the
+    activity must stay exported, for example for a deep link, make it check
+    that the user has authenticated in this session before showing
+    anything, and send them back to the prompt otherwise. Keep that state
+    in memory rather than in SharedPreferences, and load the screen's data
+    with the key unlocked by the prompt (see SB-02), so the screen is empty
+    even if the check is skipped.
+  code_example: |
+    // AndroidManifest.xml
+    // <activity android:name=".VaultActivity" android:exported="false" />
+
+    // If the activity has to stay exported, check the session first
+    class VaultActivity : AppCompatActivity() {
+        override fun onCreate(savedInstanceState: Bundle?) {
+            super.onCreate(savedInstanceState)
+            // Session is an in-memory object, set only in onAuthenticationSucceeded
+            if (!Session.isUnlocked()) {
+                startActivity(Intent(this, LoginActivity::class.java))
+                finish()
+                return
+            }
+            setContentView(R.layout.activity_vault)
+        }
+    }
+  source: OWASP MASTG-TEST-0364 and MASTG-BEST-0052; MASWE-0018; Android manifest documentation for the activity element, android:exported attribute
+  ai_assisted: true
+  reviewed: false
