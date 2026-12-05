@@ -56,10 +56,19 @@ class FakeAnalysis:
     def __init__(self):
         self.methods = []
 
-    def add_call(self, caller_class, caller_name, target_class, target_name):
-        """Record that caller_class.caller_name calls target_class.target_name."""
-        target = self._method(target_class, target_name)
-        target.callers.append(FakeMethod(caller_class, caller_name))
+    def add_call(self, caller_class, caller_name, target_class, target_name, target_descriptor="()V", instructions=()):
+        """Record that caller_class.caller_name calls target_class.target_name.
+
+        target_descriptor tells overloads apart, for example
+        "(Landroidx/biometric/BiometricPrompt$PromptInfo;)V". instructions are
+        the caller's code, as (name, output) pairs, for checks that read the
+        arguments passed. Returns the caller.
+        """
+        target = self._method(target_class, target_name, target_descriptor)
+        caller = FakeMethod(caller_class, caller_name)
+        caller.instructions = [FakeInstruction(name, output) for name, output in instructions]
+        target.callers.append(caller)
+        return caller
 
     def add_success_callback(self, callback_class, opens):
         """Record a success callback in callback_class that opens each screen in opens.
@@ -76,11 +85,11 @@ class FakeAnalysis:
             if re.match(classname, m.class_name) and re.match(methodname, m.name)
         ]
 
-    def _method(self, class_name, name):
+    def _method(self, class_name, name, descriptor="()V"):
         for m in self.methods:
-            if m.class_name == class_name and m.name == name:
+            if m.class_name == class_name and m.name == name and m.descriptor == descriptor:
                 return m
-        method = FakeMethod(class_name, name)
+        method = FakeMethod(class_name, name, descriptor)
         self.methods.append(method)
         return method
 
