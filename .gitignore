@@ -25,3 +25,6 @@ local.properties
 .idea/
 *.iml
 *.aab
+
+# Backend data: uploads, job folders, the database
+data/
