@@ -42,6 +42,16 @@ def test_missing_declaration_is_rejected(client, tmp_path):
     assert r.status_code == 400
 
 
+def test_blank_source_field_means_no_source(client, tmp_path):
+    # The /docs page sends an optional file field as empty text.
+    with open(fake_apk(tmp_path), "rb") as f:
+        r = client.post("/api/jobs", files={"apk": ("app.apk", f)}, data={"authorised": "true", "source": ""})
+
+    assert r.status_code == 201
+    report = client.get(f"/api/jobs/{r.json()['job_id']}/report").json()
+    assert report["apk"]["input_type"] == "apk"
+
+
 def test_unknown_job_is_404(client):
     assert client.get("/api/jobs/job_nope").status_code == 404
 

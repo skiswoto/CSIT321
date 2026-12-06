@@ -27,10 +27,12 @@ app = FastAPI(title="Touchstone API", version=config.TOOL_VERSION, lifespan=life
 
 
 @app.post("/api/jobs", status_code=201)
-def create_job(apk: UploadFile = File(...), source: UploadFile | None = File(None), authorised: str = Form("false")):
+def create_job(apk: UploadFile = File(...), source: UploadFile | str | None = File(None), authorised: str = Form("false")):
     """Upload an APK (and optionally its source) and start a job. A rejected upload creates no job."""
-    if source is not None and not source.filename:
-        source = None  # an empty file field
+    # A blank source field means no source. Some clients, such as the /docs
+    # page, send it as empty text rather than leaving it out.
+    if not isinstance(source, UploadFile) or not source.filename:
+        source = None
     try:
         validation.check_names(apk.filename, source.filename if source else None, authorised == "true")
     except validation.Rejected as rejected:
