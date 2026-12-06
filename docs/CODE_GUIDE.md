@@ -224,7 +224,7 @@ Open points: when an app sets no authenticators and passes no CryptoObject, andr
 
 ### Teammate stubs
 
-- `exported_screen.py` (SB-08, Post-authentication component reachable without authentication): combines the two helpers above. Stub with its contract and three skipped tests.
+- `exported_screen.py` (SB-08, Post-authentication component reachable without authentication): combines the two helpers above: it reports DETECTED for each exported screen that a success callback opens. Written by Yarzar and registered.
 - `old_fingerprint_api.py` (SB-13, Old fingerprint API in use): stub with its contract and two skipped tests. SB-13 is a new ID; see Open points.
 
 Both sets of skipped tests were checked against throwaway implementations, so they can be made to pass as written.

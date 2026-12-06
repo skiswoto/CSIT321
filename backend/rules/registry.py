@@ -6,7 +6,7 @@ Writing a check file does not make it run; this list does.
 
 import logging
 
-from backend.rules import biometric_used, crypto_object, weak_authenticator
+from backend.rules import biometric_used, crypto_object, exported_screen, weak_authenticator
 
 log = logging.getLogger(__name__)
 
@@ -14,7 +14,8 @@ CHECKS = [
     biometric_used,
     crypto_object,
     weak_authenticator,
-    # old_fingerprint_api (SB-13) and exported_screen (SB-08): added once written.
+    exported_screen,
+    # old_fingerprint_api (SB-13): added once written.
 ]
 
 RULE_IDS = [check.RULE_ID for check in CHECKS]
