@@ -89,7 +89,7 @@ SB-02:
         })
 
     prompt.authenticate(promptInfo, BiometricPrompt.CryptoObject(cipher))
-  source: OWASP MASTG-TEST-0327 and MASTG-BEST-0036; MASWE-0044; Android developer guide "Show a biometric authentication dialog", section on cryptographic solutions
+  source: OWASP MASTG-TEST-0327 and MASTG-BEST-0036; MASWE-0020; Android developer guide "Show a biometric authentication dialog", section on cryptographic solutions
   ai_assisted: true
   reviewed: false
 
@@ -127,7 +127,7 @@ SB-04:
         .setAllowedAuthenticators(strong)  // not BIOMETRIC_WEAK or DEVICE_CREDENTIAL
         .setNegativeButtonText("Cancel")
         .build()
-  source: OWASP MASTG-TEST-0326; MASWE-0045; Android BiometricManager.Authenticators and BiometricPrompt.PromptInfo.Builder documentation
+  source: OWASP MASTG-TEST-0326; MASWE-0021; Android BiometricManager.Authenticators and BiometricPrompt.PromptInfo.Builder documentation
   ai_assisted: true
   reviewed: false
 
@@ -168,5 +168,38 @@ SB-08:
         }
     }
   source: OWASP MASTG-TEST-0364 and MASTG-BEST-0052; MASWE-0018; Android manifest documentation for the activity element, android:exported attribute
+  ai_assisted: true
+  reviewed: false
+
+SB-13:
+  title: App uses the deprecated fingerprint API
+  severity: MEDIUM
+  explanation: >
+    The app calls FingerprintManager or FingerprintManagerCompat, which
+    Android deprecated in Android 9 (API 28). The old API handles
+    fingerprints only, leaves the prompt screen to the app, and does not
+    know the biometric strength classes, so the app cannot ask for a strong
+    biometric. Apps built on it also tend to treat the result as a simple
+    yes or no rather than unlocking a key.
+  fix: >
+    Replace the old API with androidx.biometric BiometricPrompt. Use the
+    system prompt it provides, allow only BIOMETRIC_STRONG for sensitive
+    actions (see SB-04), and pass a CryptoObject so the result unlocks a
+    Keystore key (see SB-02). On Android 6 to 8 the androidx library uses
+    the old API internally, so the app never needs to call it directly.
+  code_example: |
+    // Before: FingerprintManager
+    // fingerprintManager.authenticate(null, cancelSignal, 0, callback, null)
+
+    // After: androidx BiometricPrompt
+    val promptInfo = BiometricPrompt.PromptInfo.Builder()
+        .setTitle("Unlock")
+        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        .setNegativeButtonText("Cancel")
+        .build()
+
+    BiometricPrompt(this, executor, callback)
+        .authenticate(promptInfo, BiometricPrompt.CryptoObject(cipher))
+  source: Android FingerprintManager reference (deprecated in API 28); Android developer guide "Show a biometric authentication dialog"; OWASP MASTG-KNOW-0001 (Biometric Authentication)
   ai_assisted: true
   reviewed: false

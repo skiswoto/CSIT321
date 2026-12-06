@@ -236,7 +236,7 @@ Open points: when an app sets no authenticators and passes no CryptoObject, andr
 ### Teammate stubs
 
 - `exported_screen.py` (SB-08, Post-authentication component reachable without authentication): combines the two helpers above: it reports DETECTED for each exported screen that a success callback opens. Written by Yarzar and registered.
-- `old_fingerprint_api.py` (SB-13, Old fingerprint API in use): stub with its contract and two skipped tests. SB-13 is a new ID; see Open points.
+- `old_fingerprint_api.py` (SB-13, Old fingerprint API in use): reports DETECTED for each call from the app's code to FingerprintManager or FingerprintManagerCompat `authenticate()`, NOT_DETECTED when the app only uses BiometricPrompt, and INCONCLUSIVE when no `authenticate()` call of any kind is found. SB-13 is a new ID; see Open points.
 
 Both sets of skipped tests were checked against throwaway implementations, so they can be made to pass as written.
 
@@ -245,7 +245,6 @@ Both sets of skipped tests were checked against throwaway implementations, so th
 - `tests/fakes.py` has small stand-ins for androguard's objects (`FakeApk`, `FakeAnalysis`). `FakeAnalysis.add_call(caller_class, caller_method, target_class, target_method)` records one call; `add_success_callback(callback_class, opens=[...])` records a success callback that opens screens. `FakeApk(activities=[(".Main", True), ...])` builds a real manifest element (with lxml, as androguard uses), the first Activity being the launcher.
 - `test_common.py` tests the shared helpers, including on the real Bio-V APK when it is built. This lets the check tests run on GitHub, where no APKs are stored.
 - `test_biometric_used.py` also runs SB-01 on the real Bio-V debug APK when it has been built locally; on GitHub that test is skipped.
-- `test_old_fingerprint_api.py` is skipped until the check is written.
 - `test_templates.py` fails if any template is missing a field, has an unknown severity, has a key that is not a rule ID, or contains an em dash.
 - `.github/workflows/tests.yml` runs `pytest` on every pull request; `main` accepts a merge only when it passes.
 

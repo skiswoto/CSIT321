@@ -16,7 +16,7 @@ The contract (full version in README.md):
         {
             "rule_id": RULE_ID,
             "status": "DETECTED" | "NOT_DETECTED" | "INCONCLUSIVE",
-            "location": "AndroidManifest.xml",
+            "location": "com.example.SecretActivity",   # the exported screen
             "evidence": "com.example.SecretActivity is exported and is opened from "
                         "com.example.LoginActivity$callback$1.onAuthenticationSucceeded",
         }
@@ -82,7 +82,8 @@ def check(apk, dx):
             results.append({
                 "rule_id": RULE_ID,
                 "status": "DETECTED",
-                "location": "AndroidManifest.xml",
+                # The exported screen itself, so the report names it as the affected component.
+                "location": activity["activity"],
                 "evidence": f"{activity['activity']} is exported and is opened from {callback}",
             })
     if results:
