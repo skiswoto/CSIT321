@@ -124,6 +124,14 @@ def save_findings(job_id, findings):
         )
 
 
+def delete_job(job_id):
+    """Remove a job and everything recorded for it."""
+    with connect() as db:
+        db.execute("DELETE FROM findings WHERE job_id = ?", (job_id,))
+        db.execute("DELETE FROM stages WHERE job_id = ?", (job_id,))
+        db.execute("DELETE FROM jobs WHERE job_id = ?", (job_id,))
+
+
 def fail_unfinished_jobs():
     """Jobs left PENDING or RUNNING by a server restart end as FAILED (NFR-REL-11)."""
     reason = "The server restarted before this job finished. Submit the app again."

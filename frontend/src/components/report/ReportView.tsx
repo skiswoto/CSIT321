@@ -1,122 +1,281 @@
-import { useState } from 'react';
-import type { Report } from '../../api/types';
-import { DemoTag } from '../DemoBanner';
-import { SeverityBadge } from '../SeverityBadge';
-import { SEVERITY_ORDER, STAGE_LABELS } from '../labels';
-import { FindingsTab } from './FindingsTab';
-import { RunDetailsTab } from './RunDetailsTab';
-import { SummaryTab } from './SummaryTab';
-import { TimingTab } from './TimingTab';
+import { useState } from "react";
+import { useSearchParams } from "react-router";
+import type { Report } from "../../api/types";
+import { isDemo } from "../../api";
+import { appName, elapsed, saveJson, shortDate } from "../../lib/format";
+import { Icon, type IconName } from "../Icon";
+import { JobBadge } from "../Ui";
+import { DemoTag } from "../DemoBanner";
+import { FindingCard } from "../FindingCard";
+import { SummaryTab } from "./SummaryTab";
+import { FindingsTab } from "./FindingsTab";
+import { TimingTab } from "./TimingTab";
+import { RunDetailsTab } from "./RunDetailsTab";
 
-// The four tabs named in PRD 6.2 and 7.5.
-const TABS = ['Summary', 'Findings', 'Timing', 'Run details'] as const;
-type Tab = (typeof TABS)[number];
+const tabs: { id: string; label: string; icon: IconName }[] = [
+  { id: "summary", label: "Summary", icon: "grid" },
+  { id: "findings", label: "Findings", icon: "shield" },
+  { id: "timing", label: "Timing", icon: "activity" },
+  { id: "run-details", label: "Run details", icon: "layers" },
+];
 
-// Saves the report as a JSON file. It is the same object the page shows,
-// so the export and the screen cannot disagree (FR-RPT-10).
-function downloadJson(report: Report) {
-  const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${report.job_id}-report.json`;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-// For PARTIAL and FAILED jobs: a short notice naming what did not run and why,
-// so the report never reads like a clean result (PRD 8.6).
-function StatusNotice({ report }: { report: Report }) {
-  if (report.status === 'SUCCESS') return null;
-  const failed = report.stages.find((stage) => stage.state === 'FAILED');
-  const skipped = report.stages.filter((stage) => stage.state === 'SKIPPED');
-
-  if (report.status === 'FAILED') {
-    return (
-      <p className="notice notice-failed" role="status">
-        <strong>Analysis failed</strong>
-        {failed && ` at stage ${report.stages.indexOf(failed) + 1}, ${STAGE_LABELS[failed.name].toLowerCase()}`}.{' '}
-        {failed?.reason}
-      </p>
-    );
-  }
-  return (
-    <p className="notice notice-partial" role="status">
-      <strong>Completed with limitations.</strong>{' '}
-      {skipped.length > 0 &&
-        `Not performed: ${skipped.map((stage) => STAGE_LABELS[stage.name].toLowerCase()).join(', ')}. ${skipped[0].reason ?? ''}`}
-    </p>
-  );
-}
-
-// The finished state of the job page: the report, with a severity summary
-// above four tabs. All tab panels are rendered; the inactive ones are hidden
-// on screen but shown when printing, so a printed report contains everything.
-// The counts come from the report's summary, which the backend works out.
 export function ReportView({ report }: { report: Report }) {
-  const [activeTab, setActiveTab] = useState<Tab>('Summary');
-  const { summary } = report;
-  const id = (tab: Tab) => tab.replace(' ', '-');
-
+  const [params, setParams] = useSearchParams();
+  const [copied, setCopied] = useState(false);
+  const active = tabs.some((t) => t.id === params.get("tab"))
+    ? params.get("tab")!
+    : "summary";
+  function selectTab(id: string) {
+    const next = new URLSearchParams(params);
+    next.set("tab", id);
+    setParams(next, { replace: true });
+  }
+  async function copyId() {
+    try {
+      await navigator.clipboard.writeText(report.job_id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  }
+  const high =
+    report.summary.by_severity.CRITICAL + report.summary.by_severity.HIGH;
+  const limited = report.stages.filter(
+    (s) =>
+      s.state === "SKIPPED" || s.state === "FAILED" || s.state === "PARTIAL",
+  );
   return (
-    <section className="report">
-      <div className="report-title">
-        <h2>
-          Security report: {report.apk.package ?? 'unreadable APK'} <DemoTag />
-        </h2>
+    <div className="report">
+      <div className="report-heading">
+        <div className="report-app-heading">
+          <span className="app-tile large">
+            <Icon name="android" size={32} />
+          </span>
+          <div>
+            <p className="eyebrow">
+              SECURITY ASSESSMENT REPORT <DemoTag />
+            </p>
+            <h1>{appName(report.apk.package ?? "Unreadable APK")}</h1>
+            <p>
+              {report.apk.package ?? "Package metadata unavailable"}
+              <span>·</span>
+              {shortDate(report.created_at)}
+            </p>
+          </div>
+        </div>
         <div className="report-actions no-print">
-          <button onClick={() => downloadJson(report)}>Export JSON</button>
-          <button onClick={() => window.print()}>Print or save as PDF</button>
+          <button className="button secondary" onClick={() => saveJson(report)}>
+            <Icon name="download" size={17} />
+            Export JSON
+          </button>
+          <button className="button primary" onClick={() => window.print()}>
+            <Icon name="file" size={17} />
+            Save as PDF
+          </button>
         </div>
       </div>
-      <p className="hint">
-        {report.job_id} · created {new Date(report.created_at).toLocaleString('en-GB')}
-      </p>
-
-      <StatusNotice report={report} />
-
-      <ul className="summary" aria-label="Detected findings by severity">
-        {SEVERITY_ORDER.map((severity) => (
-          <li key={severity}>
-            <SeverityBadge severity={severity} /> {summary.by_severity[severity]}
-          </li>
-        ))}
-        <li>Needs dynamic confirmation: {summary.by_status.NEEDS_DYNAMIC_CONFIRMATION}</li>
-        <li>Inconclusive: {summary.by_status.INCONCLUSIVE}</li>
-      </ul>
-
-      <div className="tabs no-print" role="tablist">
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            role="tab"
-            id={`tab-${id(tab)}`}
-            aria-selected={activeTab === tab}
-            aria-controls={`panel-${id(tab)}`}
-            className={activeTab === tab ? 'tab active' : 'tab'}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab}
-          </button>
-        ))}
+      <div className="report-meta">
+        <JobBadge status={report.status} />
+        <button
+          className="copy-id"
+          onClick={() => void copyId()}
+          title="Copy assessment ID"
+        >
+          <span>{report.job_id}</span>
+          <Icon name={copied ? "check" : "copy"} size={14} />
+          {copied && <span>Copied</span>}
+        </button>
+        <span>
+          <Icon name="clock" size={15} />
+          {elapsed(report)} total
+        </span>
+        <span>
+          <Icon name="layers" size={15} />
+          {report.environment
+            ? `Android API ${report.environment.api_level}`
+            : "Static assessment"}
+        </span>
       </div>
-
-      <div role="tabpanel" id="panel-Summary" aria-labelledby="tab-Summary" hidden={activeTab !== 'Summary'}>
-        <SummaryTab report={report} />
+      {isDemo && (
+        <div className="demo-notice">
+          <Icon name="info" size={18} />
+          <p>
+            <strong>Demonstration report.</strong> This is example evidence for
+            exploring the interface, not an assessment of your APK.
+          </p>
+        </div>
+      )}
+      {report.status !== "SUCCESS" && (
+        <div
+          className={`coverage-notice ${report.status === "FAILED" ? "failed" : ""}`}
+          role="status"
+        >
+          <Icon name="warning" size={22} />
+          <div>
+            <strong>
+              {report.status === "FAILED"
+                ? "The assessment could not be completed."
+                : "Completed with analysis limitations."}
+            </strong>
+            <p>
+              {limited
+                .map((s) => s.reason)
+                .filter(
+                  (reason, i, reasons) =>
+                    reason && reasons.indexOf(reason) === i,
+                )
+                .join(" ") ||
+                "Review the stage details before interpreting these results."}
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="report-stat-grid">
+        <div className="report-stat">
+          <span className="report-stat-icon red">
+            <Icon name="warning" size={21} />
+          </span>
+          <div>
+            <strong>{high}</strong>
+            <span>High & critical</span>
+          </div>
+        </div>
+        <div className="report-stat">
+          <span className="report-stat-icon amber">
+            <Icon name="shield" size={21} />
+          </span>
+          <div>
+            <strong>{report.summary.by_severity.MEDIUM}</strong>
+            <span>Medium severity</span>
+          </div>
+        </div>
+        <div className="report-stat">
+          <span className="report-stat-icon green">
+            <Icon name="check" size={21} />
+          </span>
+          <div>
+            <strong>{report.summary.by_status.NOT_DETECTED}</strong>
+            <span>Checks not detected</span>
+          </div>
+        </div>
+        <div className="report-stat">
+          <span className="report-stat-icon purple">
+            <Icon name="activity" size={21} />
+          </span>
+          <div>
+            <strong>
+              {report.summary.by_status.NEEDS_DYNAMIC_CONFIRMATION +
+                report.summary.by_status.INCONCLUSIVE}
+            </strong>
+            <span>Need further evidence</span>
+          </div>
+        </div>
       </div>
-      <div role="tabpanel" id="panel-Findings" aria-labelledby="tab-Findings" hidden={activeTab !== 'Findings'}>
-        <FindingsTab findings={report.findings} remediations={report.remediations} />
-      </div>
-      <div role="tabpanel" id="panel-Timing" aria-labelledby="tab-Timing" hidden={activeTab !== 'Timing'}>
-        <TimingTab
-          findings={report.findings}
-          environment={report.environment}
-          timingStage={report.stages.find((stage) => stage.name === 'timing_analysis')}
-        />
-      </div>
-      <div role="tabpanel" id="panel-Run-details" aria-labelledby="tab-Run-details" hidden={activeTab !== 'Run details'}>
-        <RunDetailsTab report={report} />
-      </div>
-    </section>
+      <section className="panel report-content">
+        <div
+          className="report-tabs no-print"
+          role="tablist"
+          aria-label="Report sections"
+        >
+          {tabs.map((tab, index) => (
+            <button
+              id={`tab-${tab.id}`}
+              key={tab.id}
+              role="tab"
+              aria-selected={active === tab.id}
+              aria-controls={`panel-${tab.id}`}
+              tabIndex={active === tab.id ? 0 : -1}
+              className={active === tab.id ? "active" : ""}
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(e) => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key))
+                  return;
+                e.preventDefault();
+                const next =
+                  e.key === "Home"
+                    ? 0
+                    : e.key === "End"
+                      ? tabs.length - 1
+                      : (index +
+                          (e.key === "ArrowRight" ? 1 : -1) +
+                          tabs.length) %
+                        tabs.length;
+                selectTab(tabs[next].id);
+                document.getElementById(`tab-${tabs[next].id}`)?.focus();
+              }}
+            >
+              <Icon name={tab.icon} size={18} />
+              {tab.label}
+              {tab.id === "findings" && <span>{report.findings.length}</span>}
+            </button>
+          ))}
+        </div>
+        <div
+          className="report-tab-panel"
+          role="tabpanel"
+          id="panel-summary"
+          aria-labelledby="tab-summary"
+          hidden={active !== "summary"}
+        >
+          <h2 className="print-only">Assessment summary</h2>
+          <SummaryTab report={report} />
+        </div>
+        <div
+          className="report-tab-panel"
+          role="tabpanel"
+          id="panel-findings"
+          aria-labelledby="tab-findings"
+          hidden={active !== "findings"}
+        >
+          <h2 className="print-only">Security findings</h2>
+          <div className="no-print">
+            <FindingsTab
+              findings={report.findings}
+              remediations={report.remediations}
+            />
+          </div>
+          <div className="print-only">
+            {report.findings.map((finding) => (
+              <FindingCard
+                key={finding.rule_id}
+                finding={finding}
+                remediation={
+                  finding.remediation_id
+                    ? report.remediations[finding.remediation_id]
+                    : undefined
+                }
+              />
+            ))}
+          </div>
+        </div>
+        <div
+          className="report-tab-panel"
+          role="tabpanel"
+          id="panel-timing"
+          aria-labelledby="tab-timing"
+          hidden={active !== "timing"}
+        >
+          <h2 className="print-only">Timing analysis</h2>
+          <TimingTab
+            findings={report.findings}
+            environment={report.environment}
+            timingStage={report.stages.find(
+              (s) => s.name === "timing_analysis",
+            )}
+          />
+        </div>
+        <div
+          className="report-tab-panel"
+          role="tabpanel"
+          id="panel-run-details"
+          aria-labelledby="tab-run-details"
+          hidden={active !== "run-details"}
+        >
+          <h2 className="print-only">Run details</h2>
+          <RunDetailsTab report={report} />
+        </div>
+      </section>
+    </div>
   );
 }

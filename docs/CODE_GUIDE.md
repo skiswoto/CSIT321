@@ -8,16 +8,21 @@ Owner for walkthroughs: Yarzar (frontend flow and user journey). Yee Ren should 
 
 ### What it does
 
-The frontend is the website a developer uses to submit their app and read the results. For the PRD it runs on demonstration data. No real analysis happens yet, and a purple banner on every page says so.
+The frontend is the website a developer uses to submit their app and read the results. It runs in one of two modes: demonstration data (`npm run dev`), with a banner on every page saying so, or the real backend (`npm run dev:real`).
 
-It has two pages (PRD 6.2, 8):
+Its pages (Nicholas's redesign, merged in PR #19):
 
 | Page | Address | File |
 |---|---|---|
-| Upload | `/` | `src/pages/UploadPage.tsx` |
-| Job | `/jobs/<job id>` | `src/pages/JobPage.tsx` |
+| Overview | `/` | `src/pages/DashboardPage.tsx` |
+| New assessment (upload) | `/new` | `src/pages/UploadPage.tsx` |
+| Assessments | `/assessments` | `src/pages/AssessmentsPage.tsx` |
+| Findings across assessments | `/findings` | `src/pages/FindingsPage.tsx` |
+| Reports | `/reports` | `src/pages/ReportsPage.tsx` |
+| Guide | `/guide` | `src/pages/GuidePage.tsx` |
+| Job (progress, then report) | `/jobs/<job id>` | `src/pages/JobPage.tsx` |
 
-`src/App.tsx` connects each address to its page. Each job has its own address, so a report can be bookmarked or shared.
+`src/App.tsx` connects each address to its page; `src/components/Shell.tsx` draws the navigation around them, and `src/context/Workspace.tsx` holds the job list the pages share. Each job has its own address, so a report can be bookmarked or shared. The steps below describe the upload and job pages, which carry the main flow.
 
 ### The user journey
 
@@ -35,16 +40,22 @@ Three demonstration jobs always exist, one for each final state (PRD 8.6). The u
 
 ### Where the data comes from
 
-All data goes through `src/api/mockApi.ts`. Four of its functions match the endpoints in PRD 6.3:
+The pages import their data functions from `src/api/index.ts` and never build data themselves. That file picks one of two modules with the same functions:
 
-| Function | Real endpoint it stands in for |
+- `src/api/mockApi.ts`: demonstration data, kept in the browser. Used by `npm run dev`.
+- `src/api/realApi.ts`: `fetch()` calls to the backend. Used by `npm run dev:real`, which loads `.env.real` (`VITE_API_MODE=real`).
+
+| Function | Endpoint |
 |---|---|
 | `createJob` | `POST /api/jobs` |
 | `getJob` | `GET /api/jobs/{job_id}` |
 | `getReport` | `GET /api/jobs/{job_id}/report` |
 | `listJobs` | `GET /api/jobs` |
+| `deleteJob` | `DELETE /api/jobs/{job_id}` |
 
-The pages never build data themselves. They only call these functions. When the real backend is ready, a new file with the same functions will send real requests, and the pages will not need changing.
+The Vite dev server forwards every `/api` request to the backend on port 8000 (`vite.config.ts`), so the page and the API look like one site to the browser and no CORS set-up is needed. Start the backend first.
+
+The rest of this section describes the mock module, which still drives the demonstration mode.
 
 `createJob` makes the first checks the real API will make, each with its own message: the authorisation box must be ticked, an `.aab` bundle or a split APK set is turned away with a message saying what to upload instead, the file must be an `.apk` under the size limit (100 MB, provisional), and the source must be a `.zip`. The request carries only the APK, the optional source and the authorisation, as PRD 6.3 lists. The real API also checks the file's content and archive safety (PRD 5.1.1).
 
@@ -269,6 +280,7 @@ The developer uploads an APK through `POST /api/jobs`. If the upload passes the 
    - **6 `stages/findings.py`**: one finding per rule in the PRD 5.1.4 shape, with title, severity, impact and fix taken from `remediation/templates.yaml` → `findings.json`, also saved in the `findings` table.
    - **7 `stages/report.py`**: app details, analysis limits, findings, summary counts and the fix templates used → `report.json`.
 4. The report endpoint adds the job's live status and stage list to `report.json`, so the report and the progress view never disagree.
+5. `DELETE /api/jobs/{id}` removes a finished job's rows (`store.delete_job`) and its folder, uploads included. A job that is still PENDING or RUNNING returns 409, because the worker may still be writing to its folder.
 
 ### Key design choices
 
@@ -285,7 +297,7 @@ The developer uploads an APK through `POST /api/jobs`. If the upload passes the 
 - `test_validation.py`: each rejection reason, including a zip bomb and a `../` path.
 - `test_pipeline.py`: the orchestrator rules with stand-in stages.
 - `test_findings.py`: grouping, templates, the SB-01 gate and inconclusive results.
-- `test_api.py`: rejected uploads, a fake APK that fails stage 1 and still gets a report, and Bio-V end to end when its APK is built locally.
+- `test_api.py`: rejected uploads, a fake APK that fails stage 1 and still gets a report, deleting a job (and refusing while it runs), and Bio-V end to end when its APK is built locally.
 - `conftest.py` gives each test an empty data folder and database.
 
 ### Open points
@@ -293,4 +305,4 @@ The developer uploads an APK through `POST /api/jobs`. If the upload passes the 
 - No user accounts: job IDs are unguessable, which PRD A7 allows for the prototype; SEC-04's per-user access is not built.
 - The obfuscation measure is provisional until SB-12; on obfuscated builds SB-01 still reports library internals as app calls (T31).
 - SB-01's severity is Info; the PRD's "Medium if only the deprecated API is used" is not applied yet.
-- The frontend still uses the mock API; issue #2 part B switches it, after the `api/index.ts` and dev-server proxy prep.
+- The frontend reaches the backend through the Vite dev server's proxy, which suits the local demonstration. A deployed build would need the backend to serve the built frontend, or a CORS set-up.

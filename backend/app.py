@@ -84,6 +84,16 @@ def get_report(job_id: str):
     return report
 
 
+@app.delete("/api/jobs/{job_id}", status_code=204)
+def delete_job(job_id: str):
+    """Delete a finished job: its database rows and its folder, uploads included (NFR-SEC-06)."""
+    job = found(job_id)
+    if job["status"] in ("PENDING", "RUNNING"):
+        raise HTTPException(409, "This job is still running. Delete it once it has finished.")
+    store.delete_job(job_id)
+    shutil.rmtree(config.JOBS_DIR / job_id, ignore_errors=True)
+
+
 def found(job_id):
     job = store.get_job(job_id)
     if job is None:

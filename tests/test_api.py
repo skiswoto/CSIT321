@@ -52,6 +52,23 @@ def test_blank_source_field_means_no_source(client, tmp_path):
     assert report["apk"]["input_type"] == "apk"
 
 
+def test_delete_removes_the_job_and_its_folder(client, tmp_path):
+    job_id = upload(client, fake_apk(tmp_path)).json()["job_id"]
+
+    assert client.delete(f"/api/jobs/{job_id}").status_code == 204
+    assert client.get(f"/api/jobs/{job_id}").status_code == 404
+    assert client.get("/api/jobs").json() == []
+    assert not (app_module.config.JOBS_DIR / job_id).exists()
+
+
+def test_running_job_cannot_be_deleted(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "submit", lambda job_id: None)  # leave the job PENDING
+    job_id = upload(client, fake_apk(tmp_path)).json()["job_id"]
+
+    assert client.delete(f"/api/jobs/{job_id}").status_code == 409
+    assert client.get(f"/api/jobs/{job_id}").status_code == 200
+
+
 def test_unknown_job_is_404(client):
     assert client.get("/api/jobs/job_nope").status_code == 404
 

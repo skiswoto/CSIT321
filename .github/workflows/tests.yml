@@ -1,5 +1,5 @@
-# Runs the Python tests on every pull request and on every push to main.
-# Branch protection requires the "pytest" job to pass before a merge.
+# Runs the Python tests and the frontend build on every pull request and on
+# every push to main. Branch protection requires the "pytest" job to pass.
 name: tests
 
 on:
@@ -18,3 +18,19 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build   # type-checks, then builds
+      - run: npm run lint

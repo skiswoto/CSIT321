@@ -43,7 +43,10 @@ The API runs at http://localhost:8000; its interactive documentation is at http:
 
 ## Running the frontend
 
-Node 20 or later, from `frontend/`: `npm install`, then `npm run dev` and open http://localhost:5173.
+Node 20 or later, from `frontend/`: `npm install`, then open http://localhost:5173 after one of:
+
+- `npm run dev:real`: the pages use the backend. Start the backend first (see above); the dev server forwards `/api` requests to it.
+- `npm run dev`: the pages use built-in demonstration data, with no backend needed.
 
 ## Contributing
 
