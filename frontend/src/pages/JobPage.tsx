@@ -1,84 +1,162 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { ApiError, getJob, getReport } from '../api/mockApi';
-import type { Job, Report } from '../api/types';
-import { StageList } from '../components/StageList';
-import { STAGE_STATE_LABELS } from '../components/labels';
-import { ReportView } from '../components/report/ReportView';
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import { ApiError, getJob, getReport, isDemo } from "../api";
+import type { Job, Report } from "../api/types";
+import { useWorkspace } from "../context/useWorkspace";
+import { Icon } from "../components/Icon";
+import {
+  EmptyState,
+  JobBadge,
+  LoadingState,
+  PageHeading,
+} from "../components/Ui";
+import { StageList } from "../components/StageList";
+import { STAGE_LABELS } from "../components/labels";
+import { ReportView } from "../components/report/ReportView";
+import { jobName } from "../lib/format";
 
-// How often the page asks the API for the latest job status (PRD 6.2).
-const POLL_INTERVAL_MS = 2000;
-
-// The job page at /jobs/:jobId. It has two states:
-//   running   -> the seven-stage progress view, refreshed every two seconds
-//   finished  -> the report, loaded once the job is SUCCESS, PARTIAL or FAILED.
-//                Stages 6 and 7 always run, so even a failed job has a report.
 export function JobPage() {
-  const { jobId = '' } = useParams();
-  // The key gives each job its own copy of the view, so moving to another
-  // job's URL starts from empty state instead of showing the old job.
+  const { jobId = "" } = useParams();
   return <JobView key={jobId} jobId={jobId} />;
 }
-
 function JobView({ jobId }: { jobId: string }) {
   const [job, setJob] = useState<Job | null>(null);
   const [report, setReport] = useState<Report | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
+  const [error, setError] = useState("");
+  const { jobs, refresh } = useWorkspace();
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
-
     async function poll() {
       try {
         const latest = await getJob(jobId);
         if (cancelled) return;
         setJob(latest);
-
-        if (latest.status === 'PENDING' || latest.status === 'RUNNING') {
-          timer = setTimeout(poll, POLL_INTERVAL_MS);
-        } else {
-          const fullReport = await getReport(jobId);
-          if (cancelled) return;
-          setReport(fullReport);
+        if (latest.status === "PENDING" || latest.status === "RUNNING")
+          timer = setTimeout(poll, 1500);
+        else {
+          const result = await getReport(jobId);
+          if (!cancelled) {
+            setReport(result);
+            void refresh();
+          }
         }
-      } catch (err) {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : 'Could not load the job.');
+      } catch (e) {
+        if (!cancelled)
+          setError(
+            e instanceof ApiError
+              ? e.message
+              : "The assessment could not be loaded.",
+          );
       }
     }
-
-    poll();
+    void poll();
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [jobId]);
-
-  if (error) {
+  }, [jobId, refresh]);
+  if (error)
     return (
-      <section>
-        <h2>Job not available</h2>
-        <p className="error">{error}</p>
-        <p>
-          Demonstration jobs only last until the page is refreshed.{' '}
-          <Link to="/">Start a new one</Link>.
-        </p>
+      <section className="panel">
+        <EmptyState
+          icon="warning"
+          title="Assessment unavailable"
+          description={error}
+        >
+          <Link className="button primary" to="/assessments">
+            View assessments
+          </Link>
+        </EmptyState>
       </section>
     );
-  }
-
-  if (!job) return <p>Loading...</p>;
-
+  if (!job) return <LoadingState />;
   if (report) return <ReportView report={report} />;
-
+  const completed = job.stages.filter((s) => s.state === "SUCCESS").length;
+  const current = job.stages.find((s) => s.state === "RUNNING");
+  const row = jobs.find((j) => j.job_id === jobId);
   return (
-    <section>
-      <h2>Analysing {job.job_id}</h2>
-      <p>
-        Status: <strong>{STAGE_STATE_LABELS[job.status]}</strong>
-      </p>
-      <StageList stages={job.stages} />
-      {job.status !== 'PENDING' && job.status !== 'RUNNING' && <p>Loading the report...</p>}
-    </section>
+    <>
+      <PageHeading
+        eyebrow="ASSESSMENT IN PROGRESS"
+        title={
+          isDemo ? "Previewing your assessment" : "Assessing your application"
+        }
+        description="Follow each stage as the assessment builds a clearer picture."
+        action={
+          <Link className="button secondary" to="/assessments">
+            All assessments
+          </Link>
+        }
+      />
+      {isDemo && (
+        <div className="demo-notice">
+          <Icon name="info" size={18} />
+          <p>
+            <strong>Simulated workflow.</strong> These stages and findings are
+            demonstration data. Your APK is not being analysed.
+          </p>
+        </div>
+      )}
+      <div className="progress-layout">
+        <section className="panel progress-panel">
+          <div className="progress-panel-heading">
+            <span className="progress-app-icon">
+              <Icon name="android" size={28} />
+            </span>
+            <div>
+              <h2>{row ? jobName(row) : "Android application"}</h2>
+              <p>{jobId}</p>
+            </div>
+            <JobBadge status={job.status} />
+          </div>
+          <div className="scan-progress-label">
+            <strong>
+              {current ? STAGE_LABELS[current.name] : "Preparing the report"}
+            </strong>
+            <span>{completed} of 7 stages complete</span>
+          </div>
+          <div
+            className="scan-progress-track"
+            role="progressbar"
+            aria-label="Assessment stages completed"
+            aria-valuemin={0}
+            aria-valuemax={7}
+            aria-valuenow={completed}
+          >
+            <span style={{ width: `${(completed / 7) * 100}%` }} />
+          </div>
+          <StageList stages={job.stages} />
+        </section>
+        <aside>
+          <section className="panel progress-info">
+            <span className="progress-fingerprint">
+              <Icon name="fingerprint" size={40} />
+            </span>
+            <h2>Clear at every stage.</h2>
+            <p>
+              The report records what ran, what was skipped and what the
+              evidence can support.
+            </p>
+            <div>
+              <Icon name="check" size={17} />
+              <span>Findings linked to evidence</span>
+            </div>
+            <div>
+              <Icon name="check" size={17} />
+              <span>Recommended fixes and re-tests</span>
+            </div>
+            <div>
+              <Icon name="check" size={17} />
+              <span>Transparent coverage and limitations</span>
+            </div>
+          </section>
+          <p className="progress-help">
+            <Icon name="info" size={17} />
+            You can return to this assessment from your workspace.
+          </p>
+        </aside>
+      </div>
+    </>
   );
 }

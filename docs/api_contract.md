@@ -4,9 +4,9 @@ What the backend sends and receives, for whoever replaces the mock calls in `fro
 
 The backend (`backend/app.py`) implements these endpoints. The response bodies are fixed by the frontend; run the backend and open http://localhost:8000/docs to try them.
 
-## How to swap the mock for the real API
+## Demo data or the real backend
 
-Every page gets its data through four functions in `frontend/src/api/mockApi.ts`. Write a new module, `frontend/src/api/realApi.ts`, with the same function names and return types, each calling `fetch()` on the endpoint listed below. Then change the imports from `mockApi` to `realApi`. No page code should change. Set `isDemo = false` in the new module so the "Demo data" labels disappear.
+Every page gets its data through `frontend/src/api/index.ts`, which uses `mockApi.ts` (demonstration data) or `realApi.ts` (these endpoints). `npm run dev` uses the mock; `npm run dev:real` uses the backend, through the dev server's `/api` proxy to port 8000.
 
 | Function | Endpoint |
 |---|---|
@@ -14,6 +14,7 @@ Every page gets its data through four functions in `frontend/src/api/mockApi.ts`
 | `getJob(jobId)` | `GET /api/jobs/{job_id}` |
 | `getReport(jobId)` | `GET /api/jobs/{job_id}/report` |
 | `listJobs()` | `GET /api/jobs` |
+| `deleteJob(jobId)` | `DELETE /api/jobs/{job_id}` |
 
 Errors: when the backend refuses a request it answers with an HTTP error status and `{ "detail": "<reason for the developer>" }`. The real module throws `ApiError(detail)`, as the mock does, so the pages show the reason.
 
@@ -156,3 +157,7 @@ The jobs list for the upload page. PRD 6.3 does not define this shape yet, so it
   { "job_id": "job_0004", "status": "RUNNING", "app_name": "app-debug.apk" }
 ]
 ```
+
+## `DELETE /api/jobs/{job_id}`
+
+Deletes a finished job: its stages, findings and report, and the uploaded files. Returns `204 No Content`. A job that is still `PENDING` or `RUNNING` returns `409` with a `detail`; an unknown job returns `404`.

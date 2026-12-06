@@ -1,18 +1,16 @@
-import { isDemo } from '../api/mockApi';
+import { isDemo } from "../api";
 
-// Shown at the top of every page while the app uses the mock API.
 export function DemoBanner() {
   if (!isDemo) return null;
   return (
-    <div className="demo-banner" role="note">
-      <strong>Demonstration data.</strong> This is a prototype. No app has been analysed, and
-      every result shown is an example.
+    <div className="demo-notice" role="note">
+      <p>
+        <strong>Demonstration data.</strong> No application has been analysed.
+        Every result is an example.
+      </p>
     </div>
   );
 }
-
-// Inline label for content that comes from the mock API.
 export function DemoTag() {
-  if (!isDemo) return null;
-  return <span className="demo-tag">Demonstration data</span>;
+  return isDemo ? <span className="demo-tag">Demo data</span> : null;
 }

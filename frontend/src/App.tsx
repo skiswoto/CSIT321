@@ -1,27 +1,42 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router';
-import { DemoBanner } from './components/DemoBanner';
-import { JobPage } from './pages/JobPage';
-import { UploadPage } from './pages/UploadPage';
+import { BrowserRouter, Link, Route, Routes } from "react-router";
+import { WorkspaceProvider } from "./context/Workspace";
+import { Shell } from "./components/Shell";
+import { DashboardPage } from "./pages/DashboardPage";
+import { UploadPage } from "./pages/UploadPage";
+import { JobPage } from "./pages/JobPage";
+import { AssessmentsPage } from "./pages/AssessmentsPage";
+import { FindingsPage } from "./pages/FindingsPage";
+import { ReportsPage } from "./pages/ReportsPage";
+import { GuidePage } from "./pages/GuidePage";
 
-// Route table: two pages (PRD 6.2).
-//   /               submit an APK
-//   /jobs/:jobId    one job: progress while it runs, then its report
 export default function App() {
   return (
     <BrowserRouter>
-      <DemoBanner />
-      <header className="site-header no-print">
-        <h1>
-          <Link to="/">Touchstone</Link>
-        </h1>
-      </header>
-      <main>
-        <Routes>
-          <Route path="/" element={<UploadPage />} />
-          <Route path="/jobs/:jobId" element={<JobPage />} />
-          <Route path="*" element={<p>Page not found.</p>} />
-        </Routes>
-      </main>
+      <WorkspaceProvider>
+        <Shell>
+          <Routes>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/new" element={<UploadPage />} />
+            <Route path="/assessments" element={<AssessmentsPage />} />
+            <Route path="/findings" element={<FindingsPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/guide" element={<GuidePage />} />
+            <Route path="/jobs/:jobId" element={<JobPage />} />
+            <Route
+              path="*"
+              element={
+                <div className="empty-state">
+                  <h1>Page not found</h1>
+                  <p>This page is not in the workspace.</p>
+                  <Link className="button primary" to="/">
+                    Return to overview
+                  </Link>
+                </div>
+              }
+            />
+          </Routes>
+        </Shell>
+      </WorkspaceProvider>
     </BrowserRouter>
   );
 }

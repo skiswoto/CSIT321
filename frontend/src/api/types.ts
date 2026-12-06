@@ -6,18 +6,19 @@
 
 // Stage states from PRD section 5.1.5. PRD 6.8 uses the same six values for
 // jobs, so a job's overall status has the same type.
-export type StageState = 'PENDING' | 'RUNNING' | 'SUCCESS' | 'PARTIAL' | 'FAILED' | 'SKIPPED';
+export type StageState =
+  "PENDING" | "RUNNING" | "SUCCESS" | "PARTIAL" | "FAILED" | "SKIPPED";
 export type JobStatus = StageState;
 
 // The seven pipeline stages, in the order the orchestrator runs them.
 export const STAGE_NAMES = [
-  'submit_and_validate',
-  'static_inspection',
-  'environment_setup',
-  'runtime_tests',
-  'timing_analysis',
-  'findings',
-  'report',
+  "submit_and_validate",
+  "static_inspection",
+  "environment_setup",
+  "runtime_tests",
+  "timing_analysis",
+  "findings",
+  "report",
 ] as const;
 
 export type StageName = (typeof STAGE_NAMES)[number];
@@ -41,19 +42,20 @@ export interface Job {
 // ---------- Findings schema (PRD section 5.1.4) ----------
 
 export type FindingStatus =
-  | 'DETECTED'
-  | 'NOT_DETECTED'
-  | 'INCONCLUSIVE'
-  | 'NEEDS_DYNAMIC_CONFIRMATION'
-  | 'NOT_APPLICABLE';
+  | "DETECTED"
+  | "NOT_DETECTED"
+  | "INCONCLUSIVE"
+  | "NEEDS_DYNAMIC_CONFIRMATION"
+  | "NOT_APPLICABLE";
 
-export type ValidationLevel = 'Potential' | 'Needs validation' | 'Confirmed' | 'Not assessed';
+export type ValidationLevel =
+  "Potential" | "Needs validation" | "Confirmed" | "Not assessed";
 
-export type Severity = 'INFO' | 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type Severity = "INFO" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 
-export type Confidence = 'high' | 'medium' | 'low';
+export type Confidence = "high" | "medium" | "low";
 
-export type Technique = 'static' | 'dynamic' | 'inferred';
+export type Technique = "static" | "dynamic" | "inferred";
 
 // Evidence for a static rule: where the pattern was found.
 export interface StaticEvidence {
@@ -65,7 +67,7 @@ export interface StaticEvidence {
 // Evidence for a timing test. The PRD only says "the timing measurement and
 // its parameters", so these fields are a proposal. null means not measured yet.
 export interface TimingEvidence {
-  measurement: 'M1' | 'M2';
+  measurement: "M1" | "M2";
   start_event: string;
   end_event: string;
   samples_per_condition: number | null;
@@ -78,8 +80,10 @@ export interface TimingEvidence {
 export type Evidence = StaticEvidence | TimingEvidence;
 
 // Tells the two evidence shapes apart without adding a field to the schema.
-export function isTimingEvidence(evidence: Evidence): evidence is TimingEvidence {
-  return 'measurement' in evidence;
+export function isTimingEvidence(
+  evidence: Evidence,
+): evidence is TimingEvidence {
+  return "measurement" in evidence;
 }
 
 export interface Finding {
@@ -102,7 +106,7 @@ export interface Finding {
 }
 
 // What was submitted: the APK alone, or the APK with its source (PRD 5.1.5, section A).
-export type InputType = 'apk' | 'apk_and_source';
+export type InputType = "apk" | "apk_and_source";
 
 // Facts read from the APK. They are null when the APK could not be parsed.
 export interface ApkInfo {
@@ -116,7 +120,7 @@ export interface ApkInfo {
 }
 
 export interface Environment {
-  type: 'emulator' | 'device';
+  type: "emulator" | "device";
   api_level: number;
   abi: string;
   image: string;

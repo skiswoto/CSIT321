@@ -1,17 +1,27 @@
-import { isTimingEvidence, type Finding, type Remediation, type StaticEvidence, type TimingEvidence } from '../api/types';
-import { SeverityBadge, StatusBadge } from './SeverityBadge';
+import {
+  isTimingEvidence,
+  type Finding,
+  type Remediation,
+  type StaticEvidence,
+  type TimingEvidence,
+} from "../api/types";
+import { SeverityBadge, StatusBadge } from "./SeverityBadge";
 
 // Shows a number, or "Not measured" while the backend has not filled it in.
-function valueOrPending(value: number | null, unit = '') {
-  return value === null ? 'Not measured' : `${value}${unit}`;
+function valueOrPending(value: number | null, unit = "") {
+  return value === null ? "Not measured" : `${value}${unit}`;
 }
 
 function StaticEvidenceView({ evidence }: { evidence: StaticEvidence }) {
-  const location = [evidence.file, evidence.method].filter(Boolean).join(', method ');
+  const location = [evidence.file, evidence.method]
+    .filter(Boolean)
+    .join(", method ");
   return (
     <div className="evidence">
       {location && <p className="evidence-location">{location}</p>}
-      {evidence.snippet && <code className="evidence-code">{evidence.snippet}</code>}
+      {evidence.snippet && (
+        <code className="evidence-code">{evidence.snippet}</code>
+      )}
     </div>
   );
 }
@@ -26,7 +36,7 @@ export function TimingEvidenceView({ evidence }: { evidence: TimingEvidence }) {
       <dt>Samples per condition</dt>
       <dd>{valueOrPending(evidence.samples_per_condition)}</dd>
       <dt>Mean difference</dt>
-      <dd>{valueOrPending(evidence.mean_difference_ms, ' ms')}</dd>
+      <dd>{valueOrPending(evidence.mean_difference_ms, " ms")}</dd>
       <dt>Effect size</dt>
       <dd>{valueOrPending(evidence.effect_size)}</dd>
       <dt>p-value</dt>
@@ -101,11 +111,12 @@ export function FindingCard({ finding, remediation }: FindingCardProps) {
       )}
 
       {/* A timing difference is evidence to investigate, never proof (FR-DYN-11, FR-DYN-12). */}
-      {finding.technique === 'dynamic' && (
+      {finding.technique === "dynamic" && (
         <p className="finding-note">
-          A statistically significant difference is a reason to investigate. It does not prove the
-          timing can be exploited. Emulator timing does not reproduce hardware sensor timing, and
-          instrumentation can change timing.
+          A statistically significant difference is a reason to investigate. It
+          does not prove the timing can be exploited. Emulator timing does not
+          reproduce hardware sensor timing, and instrumentation can change
+          timing.
         </p>
       )}
 
@@ -124,15 +135,16 @@ export function FindingCard({ finding, remediation }: FindingCardProps) {
           {remediation.ai_assisted && (
             <p className="hint">
               {remediation.reviewed
-                ? 'Written with AI assistance and reviewed by the team.'
-                : 'Draft written with AI assistance. Not yet reviewed by the team.'}
+                ? "Written with AI assistance and reviewed by the team."
+                : "Draft written with AI assistance. Not yet reviewed by the team."}
             </p>
           )}
         </>
       )}
 
       <p className="finding-tool">
-        {finding.tool} {finding.tool_version} · rule set {finding.rule_set_version}
+        {finding.tool} {finding.tool_version} · rule set{" "}
+        {finding.rule_set_version}
       </p>
     </article>
   );

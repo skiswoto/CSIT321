@@ -1,9 +1,18 @@
-import type { Report } from '../../api/types';
-import { SeverityBadge, StatusBadge } from '../SeverityBadge';
-import { STAGE_LABELS, STAGE_STATE_LABELS, STATUS_LABELS, STATUS_ORDER, TECHNIQUE_LABELS } from '../labels';
-import { conclusionFor, dynamicStages, limitationsFor } from './reportText';
+import type { Report } from "../../api/types";
+import { SeverityBadge, StatusBadge } from "../SeverityBadge";
+import {
+  STAGE_LABELS,
+  STAGE_STATE_LABELS,
+  STATUS_LABELS,
+  STATUS_ORDER,
+  TECHNIQUE_LABELS,
+} from "../labels";
+import { conclusionFor, dynamicStages, limitationsFor } from "./reportText";
 
-const INPUT_TYPE_LABELS = { apk: 'APK only', apk_and_source: 'APK and source' } as const;
+const INPUT_TYPE_LABELS = {
+  apk: "APK only",
+  apk_and_source: "APK and source",
+} as const;
 
 // The report view (PRD 5.1.5 sections A, C, D, G and H): assessment details,
 // coverage, the findings summary, limitations and the conclusion.
@@ -11,8 +20,12 @@ const INPUT_TYPE_LABELS = { apk: 'APK only', apk_and_source: 'APK and source' } 
 // the Run details, Findings and Timing tabs.
 export function SummaryTab({ report }: { report: Report }) {
   const { apk, summary } = report;
-  const staticFindings = report.findings.filter((f) => f.technique === 'static');
-  const dynamicFindings = report.findings.filter((f) => f.technique !== 'static');
+  const staticFindings = report.findings.filter(
+    (f) => f.technique === "static",
+  );
+  const dynamicFindings = report.findings.filter(
+    (f) => f.technique !== "static",
+  );
 
   return (
     <>
@@ -21,10 +34,10 @@ export function SummaryTab({ report }: { report: Report }) {
         <dt>Job</dt>
         <dd>{report.job_id}</dd>
         <dt>Date and time</dt>
-        <dd>{new Date(report.created_at).toLocaleString('en-GB')}</dd>
+        <dd>{new Date(report.created_at).toLocaleString("en-GB")}</dd>
         <dt>Application</dt>
         <dd>
-          {apk.package ?? 'Could not be read'}
+          {apk.package ?? "Could not be read"}
           {apk.version_name && `, version ${apk.version_name}`}
         </dd>
         <dt>Input</dt>
@@ -48,12 +61,19 @@ export function SummaryTab({ report }: { report: Report }) {
       <h3>Findings summary</h3>
       <dl className="details">
         <dt>By status</dt>
-        <dd>{STATUS_ORDER.map((status) => `${STATUS_LABELS[status]} ${summary.by_status[status]}`).join(' · ')}</dd>
+        <dd>
+          {STATUS_ORDER.map(
+            (status) => `${STATUS_LABELS[status]} ${summary.by_status[status]}`,
+          ).join(" · ")}
+        </dd>
         <dt>By technique</dt>
         <dd>
-          {(['static', 'dynamic', 'inferred'] as const)
-            .map((technique) => `${TECHNIQUE_LABELS[technique]} ${summary.by_technique[technique]}`)
-            .join(' · ')}
+          {(["static", "dynamic", "inferred"] as const)
+            .map(
+              (technique) =>
+                `${TECHNIQUE_LABELS[technique]} ${summary.by_technique[technique]}`,
+            )
+            .join(" · ")}
         </dd>
       </dl>
 
@@ -80,7 +100,9 @@ export function SummaryTab({ report }: { report: Report }) {
               <td>
                 <StatusBadge status={f.status} />
               </td>
-              <td>{f.severity ? <SeverityBadge severity={f.severity} /> : 'None'}</td>
+              <td>
+                {f.severity ? <SeverityBadge severity={f.severity} /> : "None"}
+              </td>
               <td>{f.confidence}</td>
             </tr>
           ))}
@@ -97,7 +119,10 @@ export function SummaryTab({ report }: { report: Report }) {
         ))}
       </ul>
       {dynamicFindings.length > 0 && (
-        <p>Tests with a result: {dynamicFindings.map((f) => f.rule_id).join(', ')}.</p>
+        <p>
+          Tests with a result:{" "}
+          {dynamicFindings.map((f) => f.rule_id).join(", ")}.
+        </p>
       )}
 
       <h3>Limitations</h3>
