@@ -33,7 +33,7 @@ function JobView({ jobId }: { jobId: string }) {
         if (cancelled) return;
         setJob(latest);
         if (latest.status === "PENDING" || latest.status === "RUNNING")
-          timer = setTimeout(poll, 1500);
+          timer = setTimeout(poll, 2000); // every 2 s (PRD 6.2)
         else {
           const result = await getReport(jobId);
           if (!cancelled) {
