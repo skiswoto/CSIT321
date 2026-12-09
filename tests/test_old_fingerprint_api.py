@@ -74,6 +74,15 @@ def test_permission_without_a_call_is_inconclusive():
     assert "USE_FINGERPRINT" in results[0]["evidence"]
 
 
+def test_biometric_prompt_with_library_permissions_is_not_detected():
+    # The androidx biometric library adds USE_FINGERPRINT to every app that uses it.
+    dx = FakeAnalysis()
+    dx.add_call("Lcom/example/Login;", "showPrompt", ANDROIDX_PROMPT, "authenticate")
+    apk = FakeApk(permissions=["android.permission.USE_FINGERPRINT", "android.permission.USE_BIOMETRIC"])
+
+    assert [r["status"] for r in old_fingerprint_api.check(apk, dx)] == ["NOT_DETECTED"]
+
+
 def test_call_wins_over_permission():
     dx = FakeAnalysis()
     dx.add_call("Lcom/example/OldLogin;", "onCreate", FINGERPRINT_MANAGER, "authenticate")

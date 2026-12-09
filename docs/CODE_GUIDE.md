@@ -236,7 +236,7 @@ Open points: when an app sets no authenticators and passes no CryptoObject, andr
 ### Teammate stubs
 
 - `exported_screen.py` (SB-08, Post-authentication component reachable without authentication): combines the two helpers above: it reports DETECTED for each exported screen that a success callback opens. Written by Yarzar and registered.
-- `old_fingerprint_api.py` (SB-13, Old fingerprint API in use): reports DETECTED for each call from the app's code to FingerprintManager or FingerprintManagerCompat `authenticate()`, NOT_DETECTED when the app only uses BiometricPrompt, and INCONCLUSIVE when no `authenticate()` call of any kind is found. SB-13 is a new ID; see Open points.
+- `old_fingerprint_api.py` (SB-13, Old fingerprint API in use): reports DETECTED for each call from the app's code to FingerprintManager or FingerprintManagerCompat `authenticate()`, NOT_DETECTED when the app only uses BiometricPrompt or has no biometric code at all, and INCONCLUSIVE when no `authenticate()` call of either kind is found but the manifest declares `USE_FINGERPRINT`. A BiometricPrompt call settles it as NOT_DETECTED even when that permission is present, because the androidx biometric library adds it to every app's merged manifest. SB-13 is a new ID; see Open points.
 
 Both sets of skipped tests were checked against throwaway implementations, so they can be made to pass as written.
 

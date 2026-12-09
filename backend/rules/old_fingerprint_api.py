@@ -8,11 +8,12 @@ know the biometric strength classes. Laid out like biometric_used.py (SB-01).
 
 Statuses:
   DETECTED      one result per old-API call, with the calling method as location.
-  INCONCLUSIVE  no old-API call was found, but the manifest declares
-                USE_FINGERPRINT. The call may be hidden by obfuscation, native
-                code or a third-party SDK, so "not found" would be misleading
-                (FR-FND-02).
-  NOT_DETECTED  no old-API call and no USE_FINGERPRINT permission.
+  NOT_DETECTED  the app calls BiometricPrompt and never the old API, or it
+                has no old-API call and no USE_FINGERPRINT permission.
+  INCONCLUSIVE  no authenticate() call of either kind was found, but the
+                manifest declares USE_FINGERPRINT. The call may be hidden by
+                obfuscation, native code or a third-party SDK, so "not found"
+                would be misleading (FR-FND-02).
 """
 
 from backend.rules.common import PROMPT_CLASSES, app_calls_to, location
@@ -27,7 +28,8 @@ OLD_CLASSES = (
     "Landroidx/core/hardware/fingerprint/FingerprintManagerCompat;",
 )
 
-# The permission that goes with the old API. USE_BIOMETRIC belongs to the new one.
+# The permission the old API needs. The androidx biometric library also adds it
+# to every app's merged manifest, so on its own it does not prove the old API.
 OLD_PERMISSION = "android.permission.USE_FINGERPRINT"
 
 
@@ -44,7 +46,17 @@ def check(apk, dx):
     if results:
         return results
 
-    # No call found, but the manifest says the app uses the old API.
+    # The app uses BiometricPrompt instead, which also explains USE_FINGERPRINT.
+    new_classes = [c for c in PROMPT_CLASSES if c not in OLD_CLASSES]
+    if any(app_calls_to(dx, c, "authenticate") for c in new_classes):
+        return [{
+            "rule_id": RULE_ID,
+            "status": "NOT_DETECTED",
+            "location": "",
+            "evidence": "The app uses BiometricPrompt and does not call FingerprintManager.",
+        }]
+
+    # No call of either kind, but the manifest asks for the old API's permission.
     if OLD_PERMISSION in apk.get_permissions():
         return [{
             "rule_id": RULE_ID,
