@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "bio-v"
-include(":app")
+include(":app", ":fixed")
