@@ -1,0 +1,368 @@
+/* Account pages share the workspace's light and dark colour tokens. */
+.auth-connection {
+  max-width: 640px;
+  margin: 15vh auto;
+  padding: 32px;
+  color: var(--text);
+}
+.account-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 440px);
+  gap: clamp(40px, 7vw, 110px);
+  max-width: 1140px;
+  margin: 28px auto 60px;
+  align-items: start;
+}
+.account-intro {
+  padding: 25px 0;
+}
+.account-intro .eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  color: var(--muted, #6b7280);
+}
+.account-intro h1 {
+  font-size: clamp(30px, 3.3vw, 46px);
+  line-height: 1.16;
+  letter-spacing: -0.04em;
+  margin: 20px 0;
+}
+.account-intro > p {
+  max-width: 490px;
+  color: var(--muted, #6b7280);
+  line-height: 1.8;
+}
+.account-plan {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 28px;
+}
+.account-plan > svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: #5475df;
+}
+.account-plan h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+.account-plan p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted, #6b7280);
+}
+.account-intro .account-limit-note {
+  font-size: 12px;
+  margin-top: 30px;
+}
+.account-card {
+  padding: 32px;
+  border-radius: 16px;
+}
+.account-card-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #edf1ff;
+  color: #3c60cf;
+  margin-bottom: 22px;
+}
+.account-card h2 {
+  font-size: 25px;
+  letter-spacing: -0.025em;
+  margin: 0 0 8px;
+}
+.account-card > p {
+  font-size: 13px;
+  color: var(--muted, #6b7280);
+  line-height: 1.7;
+}
+.account-card form {
+  margin-top: 25px;
+}
+.account-field {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+.account-field > input,
+.password-field {
+  margin-top: 8px;
+}
+.account-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 13px;
+  border: 1px solid var(--border, #dce1eb);
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: var(--text, #202938);
+  font: inherit;
+  box-sizing: border-box;
+}
+.account-field input:focus {
+  outline: 2px solid #6888ed;
+  outline-offset: 2px;
+}
+.account-field small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted, #6b7280);
+  margin-top: 7px;
+  line-height: 1.5;
+}
+.password-field {
+  position: relative;
+}
+.password-field input {
+  padding-right: 62px;
+}
+.password-field button {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  padding: 4px;
+  background: none;
+  color: #4969ce;
+  font-size: 12px;
+  cursor: pointer;
+}
+.account-submit {
+  width: 100%;
+  justify-content: center;
+  min-height: 43px;
+}
+.account-switch {
+  text-align: center;
+  padding: 5px 0;
+}
+.account-switch a,
+.account-upgrade a {
+  color: #4969ce;
+  font-weight: 600;
+}
+.account-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 23px 0;
+  color: var(--muted, #6b7280);
+  font-size: 11px;
+}
+.account-divider::before,
+.account-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border, #e3e7ef);
+}
+.account-card .account-footnote {
+  margin-top: 18px;
+  font-size: 11px;
+  text-align: center;
+}
+.account-notice {
+  padding: 13px 17px;
+  background: #edf2ff;
+  color: #38547c;
+  border: 1px solid #dce5fb;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 12px 0 22px;
+}
+.account-notice code {
+  overflow-wrap: anywhere;
+}
+.account-role {
+  padding: 5px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border, #e0e5ef);
+  background: var(--surface, #fff);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--text, #3a475e);
+}
+.role-admin {
+  color: #7653ae;
+  background: #f4efff;
+  border-color: #e3d9f4;
+}
+.signed-in-actions {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 12px;
+}
+.account-name {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-header-register {
+  font-size: 12px;
+  padding: 9px 12px;
+  min-height: unset;
+}
+.account-plan-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-bottom: 15px;
+  padding: 15px 18px;
+  border: 1px solid var(--border, #e2e7ee);
+  background: var(--surface, #fff);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.account-plan-banner > span {
+  color: var(--muted, #6b7280);
+}
+.account-upgrade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 17px;
+  margin: 20px 0;
+  background: var(--surface-subtle, #f6f8fc);
+  font-size: 12px;
+  border-radius: 8px;
+}
+.auth-already {
+  padding: 40px;
+  max-width: 600px;
+  margin: 40px auto;
+  text-align: center;
+}
+.auth-already .button {
+  margin-top: 16px;
+}
+.admin-section {
+  padding: 25px;
+  margin: 22px 0;
+}
+.admin-section h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+.admin-section > p {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.admin-table small {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted, #6b7280);
+  overflow-wrap: anywhere;
+}
+.admin-table .audit-id {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  font-size: 12px;
+}
+.account-confirm {
+  max-width: 440px;
+  margin: 12vh auto;
+  padding: 28px;
+}
+.account-confirm p {
+  line-height: 1.8;
+  margin: 16px 0 24px;
+}
+[data-theme="dark"] .account-card-icon {
+  background: #283452;
+  color: #aec1ff;
+}
+[data-theme="dark"] .account-notice {
+  background: #202e49;
+  color: #c0d2f3;
+  border-color: #354764;
+}
+[data-theme="dark"] .role-admin {
+  color: #d7c0ff;
+  background: #342840;
+  border-color: #554168;
+}
+[data-theme="dark"] .account-switch a,
+[data-theme="dark"] .account-upgrade a,
+[data-theme="dark"] .password-field button {
+  color: #adc2ff;
+}
+[data-theme="dark"] .account-upgrade {
+  background: #202839;
+}
+@media (max-width: 1250px) {
+  .account-name {
+    display: none;
+  }
+  .topbar-actions {
+    gap: 10px;
+  }
+}
+@media (max-width: 1000px) {
+  .account-card {
+    grid-row: 1;
+  }
+  .account-intro {
+    grid-row: 2;
+  }
+  .account-layout {
+    grid-template-columns: 1fr;
+    max-width: 540px;
+    gap: 20px;
+  }
+  .account-intro h1 {
+    font-size: 34px;
+  }
+  .account-plan {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 700px) {
+  .account-layout {
+    margin: 0 auto 35px;
+  }
+  .account-card {
+    padding: 24px;
+  }
+  .account-role,
+  .account-header-register,
+  .signed-in-actions .avatar {
+    display: none;
+  }
+  .signed-in-actions {
+    gap: 10px;
+  }
+  .admin-section {
+    padding: 16px;
+  }
+  .admin-pagination {
+    flex-wrap: wrap;
+  }
+}
+@media print {
+  .account-plan-banner,
+  .account-role,
+  .signed-in-actions {
+    display: none;
+  }
+}
