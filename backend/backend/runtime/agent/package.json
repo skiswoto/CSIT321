@@ -1,0 +1,8 @@
+{
+  "name": "touchstone-runtime-probe",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": { "build": "frida-compile probe.js -o ../probe.bundle.js -c" },
+  "dependencies": { "frida-java-bridge": "7.0.9" },
+  "devDependencies": { "frida-compile": "19.0.5" }
+}
