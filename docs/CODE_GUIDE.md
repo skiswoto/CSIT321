@@ -171,6 +171,7 @@ Bio-V is the controlled test app that gives the right answers to check against. 
 - **No special cases for Kotlin.** Click lambdas, coroutines and ViewModel flows all compile to small classes whose methods Android or a library calls. One rule, "jump to where the object was created", handles all of them.
 - **Unknown endings are shown, not dropped.** A chain the script cannot classify is reported as `other` with its full path, so a reviewer can see where it stopped.
 - **Two builds of Bio-V.** `debug` is the normal input. `minified` is non-debuggable and R8-renamed, to see where name matching breaks.
+- **A fixed Bio-V.** The `fixed/` module is the same app with the recommended fixes for SB-02, SB-04 and SB-08 applied, so a re-scan shows those findings clear. Its README has the table of what changed.
 
 ### Results (4 November)
 
